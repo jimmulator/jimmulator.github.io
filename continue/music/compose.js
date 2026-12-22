@@ -108,6 +108,12 @@ const MAKE = {
   claps: () => { let p = 0; return sample(.2, (t, R) => { const x = R() * 2 - 1, v = x - p * .5; p = x; let e = Math.exp(-t * 26) * .8; for (const u of [0, .011, .023]) if (t >= u) e += Math.exp(-(t - u) * 260); return v * e; }); },
   rocket: () => sample(.5, (t, R) => (Math.sin(TAU * (900 * t + 1500 * t * t)) * .7 + (R() - .5) * .5) * Math.min(1, t * 9) * Math.min(1, (.5 - t) * 30)),
   burst: () => { let y = 0; return sample(1.4, (t, R) => { const x = R() * 2 - 1; y += (x - y) * .35; const s = R() < .012 * Math.exp(-t * 1.5) ? 3 * (R() - .5) : 0; return y * 1.6 * Math.exp(-t * 7) + s * Math.min(1, t * 8) * Math.exp(-t * 2) + Math.sin(TAU * (60 * t + 1.4 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * 9); }); },
+  // The castle: a horn as long as a hall, light with weight in it, a gong, a very old heart, and wind with no roof to stop it.
+  crown: () => held([[1, 1], [2, .8], [3, .55], [4, .36], [5, .22], [6, .13], [7, .08], [8, .05]], .02, .025),
+  glow: () => crowd((f, h) => (1 / h ** 1.1 + .35 * peak(f, 1100, 350)) / (1 + (f / 2600) ** 3), .0038, 1103),
+  gong: () => sample(5, t => { let v = 0; for (const [r, g, k] of [[.5, .5, .5], [1, .6, .7], [1.38, .4, .9], [1.83, .35, 1.1], [2.41, .3, 1.5], [3.17, .22, 2], [4.35, .15, 3]]) v += g * Math.sin(TAU * C4 * r * t + .4 * Math.sin(TAU * 1.3 * r * t)) * Math.exp(-t * k) * Math.min(1, t * (3 + 12 / r)); return v; }),
+  heart: () => sample(.5, t => Math.sin(TAU * (68 * t + 1.1 * (1 - Math.exp(-t * 28)))) * Math.exp(-t * 9) + .3 * Math.sin(TAU * 136 * t) * Math.exp(-t * 14)),
+  windy: () => { let y = 0, z = 0; return sample(6, (t, R) => { y += ((R() * 2 - 1) - y) * .2; z += (y - z) * (.05 + .1 * Math.sin(Math.PI * t / 6)); return z * Math.sin(Math.PI * t / 6) ** 2; }); },
   // The inn: a music box on the shelf over the fire, and something low and wooden that breathes.
   shelf: () => { const d = struck(5, [[1, .8, 1], [2.004, .1, 2.2], [4.02, .14, 5], [7.9, .05, 16]]), R = rng(27); for (let i = 0; i < 70; i++) d[i] += (R() - .5) * .16 * (1 - i / 70); return d; },
   oak: () => held([[1, 1], [2, .35], [3, .28], [4, .06], [5, .07]], .012, .03),
@@ -544,4 +550,120 @@ const swarm = () => {
   return record({ bpm: 140, bars: 16, seed: 34, echo: .5, feed: .08, room: .17, loud: .14, kit: ['pulse', 'square', 'tri', 'hiss', 'cow', 'tutti', 'trumpets', 'jelly', 'kickoff', 'claps', 'rocket', 'burst', 'viola', 'lowreed', 'tinny'] }, write);
 };
 
-export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true }, row: { make: harbor(false), loop: true }, 'row-whole': { make: harbor(true), loop: true }, draft: { make: draft, loop: true }, camp: { make: camp, loop: true }, old: { make: old, loop: true }, won: { make: won, loop: false }, swarm: { make: swarm, loop: true } };
+// ---- The castle. "castle": 20 bars of four, four and a half seconds each, which is 90 seconds. One note, the A over middle C, is held
+// from the first moment to the last and round again. Ten chords go by under it. The one it is waiting for, D, is not among them.
+const KING = [[0, 62, 3], [3, 64, 1], [4, 66, 4], [8, 67, 3], [11, 66, 1], [12, 64, 4], [16, 62, 3], [19, 64, 1], [20, 66, 4], [24, 64, 3], [27, 62, 1], [28, 60, 4], [32, 65, 3], [35, 67, 1], [36, 69, 4], [40, 70, 3], [43, 69, 1], [44, 65, 4], [48, 62, 3], [51, 65, 1], [52, 67, 4], [56, 67, 3], [59, 65, 1], [60, 63, 4], [64, 64, 3], [67, 67, 1], [68, 69, 4], [72, 62, 3], [75, 64, 1], [76, 64, 3.5]];
+const HELD = [[43, [59, 62, 66]], [40, [59, 62, 67]], [47, [57, 62, 66]], [48, [59, 64, 67]], [41, [57, 60, 64]], [46, [57, 62, 65]], [43, [58, 62, 65]], [51, [58, 62, 67]], [48, [57, 62, 64]], [45, [59, 62, 64]]];
+const castle = () => {
+  const { at, write } = score(20, 4), R = rng(1910);
+  // The note. It is passed from breath to breath so that nobody hears where one ends.
+  for (let q = 0; q < 80; q += 4) at(q, (d, t) => { for (const [k, g, n, pan] of [['glow', .1, 69, -.3], ['glow', .07, 81, .4], ['boys', .05, 69, .25], ['crown', .022, 69, 0]]) d.hit(k, t, g, { n, d: 8 * d.b, at: 3.9 * d.b, re: 3.9 * d.b, loop: 1, off: R() * 2, lp: 3000, pan, rv: .3 }); });
+  HELD.forEach(([root, hand], c) => { const T = c * 8;
+    at(T, (d, t) => { hand.forEach((n, i) => { d.hit('glow', t, .065, { n, d: 9.5 * d.b, at: 1.6 * d.b, re: 2 * d.b, loop: 1, off: R() * 2, pan: (i - 1) * .7, rv: .5 }); d.hit('men', t, .045, { n, d: 9 * d.b, at: 2 * d.b, re: 2 * d.b, loop: 1, off: R() * 2, pan: (1 - i) * .6, rv: .6 }); }); d.hit('crown', t, .05, { n: root, d: 8 * d.b, at: .9 * d.b, re: 1.2 * d.b, loop: 1, lp: 700, rv: .4 }); if (c % 2 === 0) d.hit('gong', t, .07, { n: root + (root < 46 ? 12 : 0), pan: -.3, rv: .7 }); });
+    // Arms that have been up for a very long time.
+    for (const q of [0, 4]) at(T + q, (d, t) => { d.hit('heart', t, .13, { rv: .4 }); d.hit('heart', t + .34, .08, { rv: .4 }); });
+    at(T + 6, (d, t) => [0, 1, 2].forEach(i => d.hit('bells', t + i * d.b * .5, .028, { n: hand[2 - i] + 24, pan: .6 - i * .5, rv: .95 }))); });
+  for (const [q, n, l] of KING) at(q, (d, t) => { const o = { d: l * d.b * .97, at: Math.min(.4, l * d.b * .3), re: Math.min(.6, l * d.b * .3), loop: 1, rv: .7 }; d.hit('crown', t, .1, { n, lp: 1500, pan: -.2, ...o }); d.hit('horn', t, .08, { n, pan: .2, ...o }); if (q >= 32) d.hit('viola', t, .045, { n: n + 12, lp: 2200, pan: .4, ...o }); });
+  for (let q = 1; q < 80; q += 7) at(q, (d, t) => d.hit('windy', t, .05, { rate: .8 + R() * .4, pan: R() * 1.4 - .7, rv: .4 }));
+  return record({ bpm: 160 / 3, bars: 20, seed: 35, echo: 1, feed: .2, room: .6, loud: .085, kit: ['glow', 'boys', 'men', 'crown', 'horn', 'viola', 'gong', 'heart', 'bells', 'windy'] }, write);
+};
+
+// "last": the last fight, laid out as "fight" is, in D. Every phrase is somewhere they have been: 1 the square, 2 the inn, 3 Cold Hollow,
+// 4 the first fight, 5 the orchard, 6 the campfire, 7 Penny Row. 8 is the king, with his one note over all of it.
+const lD = [38, [57, 62, 66, 69]], lBm = [47, [59, 62, 66, 69]], lG = [43, [59, 62, 67, 71]], lEm = [40, [59, 64, 67, 71]], lDm = [38, [57, 62, 65, 69]], lBb = [46, [58, 62, 65, 70]], lE0 = [40, [58, 62, 64, 67]], lGm = [43, [58, 62, 67, 70]];
+const LAST = [
+  { who: ['oca', 'gut'], chords: [lBm, lG, [45, [57, 61, 64, 69, 73]]], lead: [[0, 78, 1.5], [1.5, 81, .5], [2, 76, 1.5], [3.5, 81, .5], [4, 78, .75], [4.75, 76, .25], [5, 74, 1], [6, 76, 2]] },
+  { who: ['shelf', 'gut'], chords: [lD, lG, [47, [57, 59, 62, 66, 69]]], lead: [[0, 78, .5], [.5, 81, .5], [1, 79, .5], [1.5, 78, 1], [2.5, 74, .5], [3, 76, .75], [3.75, 78, .25], [4, 79, 1], [5, 81, .5], [5.5, 83, .5], [6, 81, 2]] },
+  { who: ['boys', 'principal'], chords: [lDm, lBb, [41, [57, 60, 65, 69, 72]]], lead: [[0, 74, 1], [1, 76, .5], [1.5, 77, .5], [2, 76, 2], [4, 74, 1], [5, 72, 1], [6, 77, 2]] },
+  { who: ['brass', 'bows'], chords: [lDm, lE0, [45, [55, 57, 61, 64, 69]]], lead: [[0, 74, 1], [1, 77, .5], [1.5, 81, 1], [2.5, 79, .5], [3, 77, .5], [3.5, 74, .5], [4, 76, .5], [4.5, 79, .5], [5, 82, .5], [5.5, 79, .5], [6, 85, 2]] },
+  { who: ['reed', 'tines'], chords: [lD, lEm, [43, [59, 62, 66, 67, 71]]], wide: 1, lead: [[0, 78, 1.5], [1.5, 81, .5], [2, 83, 1.5], [3.5, 78, .5], [4, 79, 1], [5, 83, 1], [6, 86, 2]] },
+  { who: ['lips', 'uke'], chords: [lD, lG, [38, [57, 62, 66, 69, 74]]], wide: 1, lead: [[0, 69, 1], [1, 74, 1], [2, 73, .5], [2.5, 71, .5], [3, 69, 1], [4, 71, .5], [4.5, 74, .5], [5, 76, 1], [6, 78, 2]] },
+  { who: ['squeeze', 'mando'], chords: [lD, lG, [48, [57, 62, 64, 67, 72]]], lead: [[0, 74, .5], [.5, 78, .5], [1, 81, 1], [2, 86, .5], [2.5, 85, .5], [3, 81, 1], [4, 83, .5], [4.5, 86, .5], [5, 83, .5], [5.5, 79, .5], [6, 81, 2]] },
+  { who: ['crown', 'boys'], chords: [lGm, lBb, [45, [58, 61, 64, 67, 69]]], lead: [[0, 79, 1], [1, 82, .5], [1.5, 86, 1.5], [3, 82, 1], [4, 86, .5], [4.5, 84, .5], [5, 82, .5], [5.5, 86, .5], [6, 88, 2]] },
+];
+const HELDTONES = new Set(['oca', 'boys', 'principal', 'brass', 'bows', 'reed', 'lips', 'squeeze', 'crown']);
+const last = () => {
+  const { at, write } = score(16, 4), R = rng(1999), KIT = { k: ['kickoff', .29, 0], s: ['crack', .3, .05], o: ['toms', .24, 0], d: ['doors', .16, 0], h: ['tss', .1, -.35], x: ['crash', .18, .4] };
+  LAST.forEach(({ chords, lead, wide, who }, p) => {
+    const T = p * 8, spans = [[0, 4], [4, 2], [6, 2]], add = (q, fn) => at(T + q, fn), stop = (d, q, len) => Math.min(len, 7.9 - q) * d.b, king = p === 7;
+    const lines = wide ? ['x...............', 'K.....K.K.....K.K.....K.K', '....S.......S.......S....', '........o.o.O.......o.O.O'] : ['x.......................x', p & 1 ? 'K..K..K.K..K..K.K..K..K.K' : 'K.....K.K..K..K.K.K...K.K', '....S..s....S..s....S.sSS', '..o...o...oo..o...o.OOOO.', 'hhHhhhHhhhHhhhHhhhHhhhH..', ...(king ? ['D...D...D...D...D.D.D.D.D'] : ['D.......D.......D.......D'])];
+    for (const line of lines) [...line].forEach((ch, i) => { const c = ch.toLowerCase(), v = KIT[c]; if (v) add(i / 4, (d, t) => d.hit(v[0], t, v[1] * (ch === c && c !== 'x' ? .55 : 1) * (.94 + .12 * R()), { n: c === 'o' ? 60 + [0, 4, -3, 6][i & 3] : 60, d: c === 'x' ? (i ? .75 : 1.5) : Math.min(.85, (31.7 - i) / 4 * d.b), re: .06, pan: c === 'o' ? (i % 8 - 3.5) * .2 : v[2], rv: .08 })); });
+    spans.forEach(([q0, len], c) => { const [root, hand] = chords[c], land = c === 2, low = root < 40 ? root + 12 : root;
+      if (land) add(q0, (d, t) => { const s = stop(d, q0, 2), o = { d: s, re: .14, loop: 1, rv: .14 }; d.hit('crown', t, .1, { n: low, at: .015, ...o }); d.hit('pick', t, .14, { n: low, d: s, re: .15 }); d.hit('gong', t, .08, { n: 62, d: s, re: .2 }); hand.forEach((n, i) => { const pan = (i / 4 - .5) * 1.5; d.hit('trumpets', t, .045, { n, at: .02, off: R(), pan, ...o }); d.hit('boys', t, .06, { n: n + 12, at: .04, off: R() * 2, pan: -pan, ...o }); d.hit('men', t, .05, { n, at: .04, off: R() * 2, pan, ...o }); d.hit('bows', t, .035, { n: n + 12, at: .02, off: R() * 2, pan: -pan, ...o }); }); });
+      else { for (let i = 0; i < len * 4; i++) if (wide ? i % 4 === 0 : i % 4 !== 1) add(q0 + i / 4, (d, t) => d.hit('pick', t, i % 4 ? .1 : .15, { n: low + (i % 4 === 3 ? 12 : 0), d: d.b * (wide ? .9 : .24), re: .03, lp: 2600 }));
+        if (wide) add(q0, (d, t) => hand.forEach((n, i) => { const o = { d: len * d.b * .97, at: .05, re: .12, loop: 1, rv: .18, pan: (i - 1.5) * .5 }; d.hit('bows', t, .045, { n: n + 12, off: R() * 2, ...o }); d.hit('boys', t, .055, { n: n + 12, off: R() * 2, ...o }); d.hit('men', t, .045, { n, off: R() * 2, ...o }); }));
+        else for (let i = 0; i < len * 4; i++) if (![1, 7, 9, 15].includes(i)) add(q0 + i / 4, (d, t) => d.hit('bows', t, i % 4 ? .07 : .1, { n: hand[[0, 1, 2, 3, 2, 3, 1, 2][i % 8]] + 12, d: d.b * .2, at: .006, re: .03, loop: 1, off: R() * 2, pan: i % 2 ? .5 : -.5, rv: .08 }));
+        if (!wide) add(q0, (d, t) => hand.forEach((n, i) => d.hit('men', t, .05, { n, d: len * d.b * .95, at: .03, re: .1, loop: 1, off: R() * 2, pan: (i - 1.5) * .45, rv: .12 }))); } });
+    // Whoever the tune belongs to plays it, and everybody else has learned it.
+    for (const [q, n, len] of lead) add(q, (d, t) => { const s = stop(d, q, len * .93), o = { d: s, re: Math.min(.1, s * .3), rv: .12 };
+      for (const [k, g, u, pan] of [[who[0], who[0] === 'shelf' ? .09 : .17, p === 5 ? 12 : 0, -.2], [who[1], .13, p === 5 || p === 1 ? 12 : 0, .35]]) HELDTONES.has(k) ? d.hit(k, t, g, { n: n + u, at: .02, loop: 1, off: .4, pan, ...o }) : d.hit(k, t, g * 1.4, { n: n + u, pan, d: Math.max(s, .16), re: .06, rv: .12 });
+      if (who[0] === 'shelf') d.hit('shelf', t, .06, { n, d: Math.max(s, .2), re: .08, pan: 0 });
+      d.hit('trumpets', t, wide ? .1 : .2, { n, at: .015, loop: 1, off: .3, pan: .1, ...o }); d.hit('bows', t, .09, { n: n + (n < 80 ? 12 : 0), at: .02, loop: 1, off: .9, pan: -.4, ...o }); d.hit('horn', t, .08, { n: n - 12, at: .02, loop: 1, ...o }); });
+    if (king) add(0, (d, t) => { for (const [n, g, pan] of [[69, .1, -.3], [81, .09, .3], [93, .03, 0]]) d.hit('glow', t, g, { n, d: 7.85 * d.b, at: 2 * d.b, re: .12, loop: 1, pan, rv: .15 }); });
+  });
+  return record({ bpm: 140, bars: 16, seed: 36, echo: .5, feed: .08, room: .2, loud: .15, kit: ['trumpets', 'bows', 'men', 'boys', 'principal', 'crown', 'horn', 'glow', 'gong', 'pick', 'oca', 'gut', 'shelf', 'brass', 'reed', 'tines', 'lips', 'uke', 'squeeze', 'mando', 'kickoff', 'crack', 'toms', 'doors', 'tss', 'crash'] }, write);
+};
+
+// ---- After. "credits": once, 40 bars of three at 96, which is 75 seconds, in D. A new tune, because it is a goodbye; the square's old one comes by
+// in the middle to shake hands. Bars 0 the small guitar, 4 the goodbye, 20 the square, 28 the goodbye with everybody, 36 the end, and it is one.
+const gD = [50, [57, 62, 66]], gFs = [42, [57, 61, 66]], gG = [43, [59, 62, 67]], gDF = [42, [57, 62, 66]], gEm = [40, [59, 64, 67]], gA = [45, [57, 61, 64]], gA7 = [45, [55, 61, 64]], gGm = [43, [58, 62, 67]], gDA = [45, [57, 62, 66]];
+const GLAD = [gD, gFs, gG, gDF, gEm, gA, gD, gA7, gD, gFs, gG, gGm, gDA, gA7, gD, gD];
+const GOODBYE = [[0, 78, 2], [2, 81, 1], [3, 81, 2], [5, 76, 1], [6, 79, 1], [7, 78, 1], [8, 76, 1], [9, 78, 3], [12, 76, 1], [13, 79, 1], [14, 83, 1], [15, 81, 2], [17, 79, 1], [18, 78, 1.5], [19.5, 76, .5], [20, 74, 1], [21, 76, 3], [24, 78, 2], [26, 81, 1], [27, 81, 2], [29, 85, 1], [30, 86, 1], [31, 83, 1], [32, 79, 1], [33, 82, 2], [35, 79, 1], [36, 78, 1], [37, 81, 1], [38, 78, 1], [39, 76, 2], [41, 73, 1], [42, 74, 5]];
+const BELOW = [[0, 66, 3], [3, 69, 3], [6, 71, 3], [9, 69, 3], [12, 67, 3], [15, 69, 3], [18, 69, 3], [21, 67, 3], [24, 66, 3], [27, 69, 3], [30, 71, 3], [33, 70, 3], [36, 69, 3], [39, 67, 3], [42, 66, 5]];
+const LOOPED = new Set(['oca', 'reed', 'squeeze', 'horn', 'viola', 'trumpets', 'boys', 'men', 'lips', 'crown', 'glow', 'bows', 'square', 'linen', 'tinny', 'aurora', 'fiddle']);
+const voice = (at, k, q0, notes, g, o = {}) => { for (const [q, n, l] of notes) at(q0 + q, (d, t) => { const s = l * d.b * .97, u = o.up || 0; LOOPED.has(k) ? d.hit(k, t, g, { at: Math.min(.06, s * .3), re: Math.min(.18, s * .35), loop: 1, off: .4, rv: .3, ...o, n: n + u, d: s }) : d.hit(k, t, g, { rv: .3, re: .4, ...o, n: n + u, d: Math.max(1, l * d.b * 1.6) }); }); };
+const credits = () => {
+  const { at, write } = score(40, 3), R = rng(2026);
+  const strum = (bar, chords, g = 1, full = 0) => chords.forEach(([root, hand], c) => { const T = (bar + c) * 3; at(T, (d, t) => { d.hit('gut', t, .2 * g, { n: root, d: 1.6, re: .4, pan: -.2, rv: .2 }); if (full) { d.hit('tub', t, .07 * g, { n: root, d: 1, re: .3 }); d.hit('tuba', t, .045 * g, { n: root, d: d.b * 1.5, at: .03, re: .3, loop: 1, lp: 700, rv: .2 }); } });
+    [[1, 0], [1.5, 2], [2, 1], [2.5, 2]].forEach(([q, i]) => at(T + q, (d, t) => d.hit('uke', t + R() * .01, .11 * g, { n: hand[i] + (i ? 0 : 12), d: .8, re: .3, pan: .3, rv: .2 }))); if (full) for (const q of [1, 2]) at(T + q, (d, t) => { hand.forEach((n, i) => d.hit('squeeze', t, .026 * g, { n, d: d.b * .5, at: .03, re: .1, loop: 1, lp: 2200, pan: .5 - i * .1, rv: .2 })); d.hit('jingle', t, .035 * g, { pan: .6, rv: .2 }); d.hit('brush', t, .04 * g, { pan: -.4, rv: .1 }); }); });
+  const swell = (bar, chords, g, k) => chords.forEach(([, hand], c) => at((bar + c) * 3, (d, t) => hand.forEach((n, i) => d.hit(k, t, g, { n, d: 3.5 * d.b, at: .4, re: .6, loop: 1, off: R() * 2, pan: i - 1, rv: .4 }))));
+  strum(0, [gD, gG, gD, gA7], .9); voice(at, 'shelf', 0, [[5, 78, 1], [8, 79, 1], [11, 76, 1]], .1, { up: 12 });
+  strum(4, GLAD); voice(at, 'oca', 12, GOODBYE.filter(e => e[0] < 24), .085); voice(at, 'shelf', 36, GOODBYE.filter(e => e[0] >= 24).map(([q, n, l]) => [q - 24, n, l]), .16, { up: 12, pan: .2 }); voice(at, 'reed', 36, GOODBYE.filter(e => e[0] >= 24).map(([q, n, l]) => [q - 24, n, l]), .13, { pan: -.2 }); swell(8, GLAD.slice(4), .035, 'linen'); voice(at, 'horn', 36, BELOW.filter(e => e[0] >= 24).map(([q, n, l]) => [q - 24, n, l]), .07, { pan: -.4 });
+  // The square, as it was, a little lower down.
+  strum(20, A2.map(([r, h]) => [r - 5 < 38 ? r + 7 : r - 5, h.slice(1).map(n => n - 5)]), .95, 1); voice(at, 'fiddle', 60, AIR2, .12, { up: -5, pan: .25, lp: 3000 }); voice(at, 'squeeze', 60, AIR2, .1, { up: 7, pan: -.3 }); voice(at, 'lips', 72, AIR2.filter(e => e[0] >= 12).map(([q, n, l]) => [q - 12, n, l]), .05, { up: 7, pan: -.6, rv: .6 }); swell(20, A2.map(([r, h]) => [r, h.slice(1).map(n => n - 5)]), .035, 'linen'); at(83, (d, t) => d.hit('crash', t, .03, { pan: .3, rv: .4 }));
+  // Everybody who was ever in it.
+  const HOME = GOODBYE.filter(e => e[0] >= 24).map(([q, n, l]) => [q - 24, n, Math.min(l, 3)]), LOW = BELOW.filter(e => e[0] >= 24).map(([q, n, l]) => [q - 24, n, Math.min(l, 3)]);
+  strum(28, GLAD.slice(8), 1.1, 1); at(84, (d, t) => { d.hit('crash', t, .11, { rv: .4 }); d.hit('doors', t, .16, { rv: .3 }); }); for (const [k, g, up, pan] of [['trumpets', .12, 0, .1], ['oca', .11, 12, -.2], ['viola', .1, 0, -.4], ['squeeze', .08, 0, .4], ['shelf', .1, 12, .3], ['boys', .09, 12, 0]]) voice(at, k, 84, HOME, g, { up, pan }); voice(at, 'horn', 84, LOW, .12, { pan: -.3 }); voice(at, 'men', 84, LOW, .09, { pan: .3 }); swell(28, GLAD.slice(8), .05, 'bows'); swell(28, GLAD.slice(8), .05, 'boys'); for (let b = 28; b < 36; b++) at(b * 3, (d, t) => d.hit('toms', t, .1, { pan: -.2, rv: .2 }));
+  // The end. One more look, then the chord, all the way down, and a small bell to say so.
+  at(108, (d, t) => { d.hit('gut', t, .18, { n: 43, rv: .3 }); [59, 62, 67, 71].forEach((n, i) => d.hit('uke', t + i * .04, .12, { n, d: 1.4, re: .5, pan: i * .2 - .3, rv: .3 })); }); voice(at, 'oca', 108, [[0, 79, 1], [1, 78, 1], [2, 76, 1]], .09); at(111, (d, t) => { d.hit('gut', t, .16, { n: 45, rv: .3 }); [57, 61, 64, 67].forEach((n, i) => d.hit('uke', t + i * .05, .11, { n, d: 1.4, re: .5, pan: i * .2 - .3, rv: .3 })); }); voice(at, 'oca', 111, [[0, 73, 1.5], [1.5, 76, .5], [2, 73, 1]], .085);
+  at(114, (d, t) => { d.hit('gut', t, .22, { n: 50, rv: .35 }); d.hit('gut', t, .14, { n: 38, rv: .35 }); [57, 62, 66, 69, 74, 78].forEach((n, i) => { d.hit('uke', t + i * .06, .13, { n, pan: i * .15 - .4, rv: .4 }); d.hit(i % 2 ? 'boys' : 'linen', t, .05, { n, d: 3.7, at: .25, re: 2.8, loop: 1, off: R() * 2, pan: .5 - i * .2, rv: .5 }); }); }); voice(at, 'oca', 114, [[0, 74, 4]], .065, { re: 1 }); at(116.4, (d, t) => d.hit('bells', t, .07, { n: 86, pan: .3, rv: .6 }));
+  return record({ bpm: 96, bars: 40, beats: 3, seed: 37, echo: 1, feed: .18, room: .4, loud: .095, once: true, kit: ['gut', 'uke', 'tub', 'tuba', 'squeeze', 'jingle', 'brush', 'shelf', 'oca', 'reed', 'linen', 'horn', 'fiddle', 'lips', 'crash', 'doors', 'trumpets', 'viola', 'boys', 'men', 'bows', 'toms', 'bells'] }, write);
+};
+
+// "beyond": once, 30 bars of four at 96, which is 75 seconds, in C, which is what blank paper would be in. It starts as one plain beep, the
+// note that never loaded at the inn. Something joins every bar or two, and nothing that has joined ever leaves, until the last question.
+// Bars 0 the beep, 4 the walking tune, 12 again, 20 again with everyone, 28 the band waits, and the tune asks.
+const bC = [48, [60, 64, 67]], bG = [43, [59, 62, 67]], bAm = [45, [57, 60, 64]], bGs = [43, [60, 62, 67]], bEm = [40, [59, 64, 67]], bF = [41, [57, 60, 65]], NEXT = [bC, bG, bAm, bGs, bC, bEm, bF, bGs];
+const WALK = [[0, 67, 1], [1, 72, 1], [2, 74, 1.5], [3.5, 72, .5], [4, 71, 1], [5, 74, 1], [6, 79, 2], [8, 76, 1], [9, 72, 1], [10, 69, 1], [11, 72, 1], [12, 74, 3], [16, 67, 1], [17, 72, 1], [18, 76, 1.5], [19.5, 74, .5], [20, 79, 1.5], [21.5, 76, .5], [22, 71, 2], [24, 69, 1], [25, 72, 1], [26, 77, 1], [27, 76, 1], [28, 74, 3]];
+const beyond = () => {
+  const { at, write } = score(30, 4), R = rng(2000), chord = b => b < 4 ? bC : NEXT[(b - 4) % 8], from = (b, step, fn, end = 28) => { for (let q = b * 4; q < end * 4 - .01; q += step) { const c = chord(Math.floor(q / 4)); at(q, (d, t) => fn(d, t, c, Math.round((q - b * 4) / step), q)); } };
+  // 0: a beep on every beat, exactly in time. By the end it is only the metronome of something much bigger.
+  from(0, 1, (d, t, c, i, q) => d.hit('blank', t, q < 16 ? .05 : .025, { n: 67, d: .09, at: .002, re: .004, loop: 1, pan: 0, rv: Math.min(.5, q / 40) }));
+  from(1, 1, (d, t, c, i) => i % 2 && d.hit('washboard', t, .02, { rate: .7, pan: .6, rv: .1 }), 28);
+  from(2, .5, (d, t, [, h], i) => d.hit('uke', t, i % 4 ? .07 : .1, { n: h[[0, 1, 2, 1][i % 4]], d: .8, re: .3, pan: -.35, rv: .25 }));
+  from(3, 4, (d, t, [root]) => d.hit('gut', t, .2, { n: root, d: 2, re: .5, pan: .1, rv: .2 }));
+  from(6, 4, (d, t, [, h]) => h.forEach((n, i) => d.hit('linen', t, .035, { n, d: 4.7 * d.b, at: .7, re: 1, loop: 1, off: R() * 2, pan: i - 1, rv: .4 })));
+  from(8, 2, (d, t, c, i) => d.hit('planks', t, i % 2 ? .06 : .1, { rv: .2 }));
+  from(10, .5, (d, t, [, h], i) => i % 3 === 0 && d.hit('tines', t, .06, { n: h[(i / 3) % 3] + 24, d: 1.5, re: .5, pan: .7, rv: .4 }));
+  from(12, 1, (d, t, [root], i) => d.hit('tub', t, .1, { n: root + (i % 2 ? 7 : 0), d: .7, re: .2, rv: .1 }));
+  from(13, 1, (d, t, [, h], i) => i % 2 && h.forEach((n, j) => d.hit('squeeze', t, .028, { n, d: d.b * .45, at: .02, re: .1, loop: 1, lp: 2400, pan: .5 - j * .1, rv: .2 })));
+  from(14, .25, (d, t, [, h], i) => d.hit('quill', t, .035, { n: h[[0, 2, 1, 2][i % 4]] + 12, d: .35, re: .1, pan: i % 2 ? .4 : .7, rv: .2 }));
+  from(15, 1, (d, t, c, i) => i % 2 && d.hit('spoons', t, .05, { pan: -.6, rv: .2 }));
+  from(16, 4, (d, t, [, h]) => h.forEach((n, i) => d.hit('men', t, .045, { n, d: 4.4 * d.b, at: .5, re: .8, loop: 1, off: R() * 2, pan: 1 - i, rv: .4 })));
+  from(18, 2, (d, t, c, i) => { d.hit('kickoff', t, .2, {}); d.hit('claps', t + d.b, .1, { pan: .1, rv: .2 }); });
+  from(20, .5, (d, t, c, i) => d.hit('tss', t, i % 2 ? .06 : .035, { pan: -.3 }));
+  from(20, 4, (d, t, [root, h]) => { d.hit('crown', t, .06, { n: root, d: 3.8 * d.b, at: .1, re: .4, loop: 1, rv: .3 }); h.forEach((n, i) => { d.hit('bows', t, .05, { n: n + 12, d: 4.3 * d.b, at: .3, re: .7, loop: 1, off: R() * 2, pan: (i - 1) * .8, rv: .35 }); }); });
+  from(22, 4, (d, t, [, h]) => h.forEach((n, i) => d.hit('boys', t, .055, { n: n + 12, d: 4.3 * d.b, at: .4, re: .8, loop: 1, off: R() * 2, pan: 1 - i, rv: .45 })));
+  from(24, .25, (d, t, [, h], i) => d.hit('mando', t, .05, { n: h[i % 3] + 12 + 12 * (i >> 2 & 1), d: .3, re: .1, pan: -.7, rv: .2 }));
+  from(24, 4, (d, t, [, h]) => h.forEach((n, i) => d.hit('aurora', t, .012, { n: n + 12, d: 4.6 * d.b, at: 1, re: 1.2, loop: 1, off: R(), pan: i - 1, rv: .6 })));
+  from(26, 1, (d, t, c, i) => d.hit('toms', t, .1 + .012 * i, { n: 60 + (i % 2) * 4, pan: i % 2 ? .4 : -.4, rv: .2 })); for (const [b, g] of [[12, .04], [20, .13], [24, .08]]) at(b * 4, (d, t) => d.hit('crash', t, g, { pan: .2, rv: .4 }));
+  // The tune, and who has it.
+  voice(at, 'lips', 16, WALK, .075, { rv: .5 }); voice(at, 'shelf', 32, WALK.filter(e => e[0] >= 16).map(([q, n, l]) => [q - 16, n, l]), .1, { up: 12, pan: .3 });
+  voice(at, 'oca', 48, WALK, .08, { pan: -.1 }); voice(at, 'reed', 64, WALK.filter(e => e[0] >= 16).map(([q, n, l]) => [q - 16, n, l]), .1, { pan: .3 });
+  for (const [k, g, up, pan] of [['trumpets', .16, 0, .1], ['viola', .13, 12, -.4], ['oca', .07, 12, .3], ['lips', .05, 12, -.6], ['horn', .1, 0, -.1], ['shelf', .09, 12, .5]]) voice(at, k, 80, WALK.filter(e => e[0] < 28), g, { up, pan }); voice(at, 'trumpets', 80, [[28, 74, 3.6]], .12); voice(at, 'viola', 80, [[28, 86, 3.6]], .1, { pan: -.4 }); voice(at, 'horn', 80, [[28, 74, 3.6]], .1);
+  // The question. Everyone breathes in and nobody answers.
+  at(112, (d, t) => [55, 60, 62, 67, 74].forEach((n, i) => { for (const [k, g] of [['linen', .05], ['boys', .03], ['glow', .03]]) d.hit(k, t, g, { n, d: 4.9, at: .3, re: 2.6, loop: 1, off: R() * 2, pan: (i - 2) * .4, rv: .6 }); })); voice(at, 'lips', 113, [[0, 67, 1], [1, 72, 1], [2, 74, 3.6]], .07, { rv: .7, re: .9 }); voice(at, 'uke', 113, [[0, 67, 1], [1, 72, 1], [2, 74, 2]], .16); for (const q of [116, 117, 118]) at(q, (d, t) => d.hit('blank', t, .03, { n: 79, d: .09, at: .002, re: .004, loop: 1, rv: .7 }));
+  return record({ bpm: 96, bars: 30, seed: 38, echo: .75, feed: .2, room: .4, loud: .095, once: true, kit: ['blank', 'washboard', 'uke', 'gut', 'linen', 'planks', 'tines', 'tub', 'squeeze', 'quill', 'spoons', 'men', 'kickoff', 'claps', 'tss', 'crown', 'bows', 'boys', 'mando', 'aurora', 'toms', 'crash', 'lips', 'shelf', 'oca', 'reed', 'trumpets', 'viola', 'horn', 'glow'] }, write);
+};
+
+export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true }, row: { make: harbor(false), loop: true }, 'row-whole': { make: harbor(true), loop: true }, draft: { make: draft, loop: true }, camp: { make: camp, loop: true }, old: { make: old, loop: true }, won: { make: won, loop: false }, swarm: { make: swarm, loop: true }, castle: { make: castle, loop: true }, last: { make: last, loop: true }, credits: { make: credits, loop: false }, beyond: { make: beyond, loop: false } };

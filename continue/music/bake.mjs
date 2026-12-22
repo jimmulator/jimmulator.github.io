@@ -5,7 +5,7 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { execFileSync } from 'child_process';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright'), here = import.meta.dirname, br = await chromium.launch(), p = await br.newPage(); p.setDefaultTimeout(0); p.on('pageerror', e => console.log(e.message));
 await p.route('http://bake/**', r => new URL(r.request().url()).pathname === '/compose.js' ? r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(here, 'compose.js')) }) : r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>bake</title>' })); await p.goto('http://bake/');
-for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['fight', 'town', 'town-whole', 'inn', 'hollow', 'dive', 'orchard', 'peel', 'row', 'row-whole', 'draft', 'camp', 'old', 'won', 'swarm']) {
+for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['fight', 'town', 'town-whole', 'inn', 'hollow', 'dive', 'orchard', 'peel', 'row', 'row-whole', 'draft', 'camp', 'old', 'won', 'swarm', 'castle', 'last', 'credits', 'beyond']) {
   const { rate, secs, data } = await p.evaluate(async name => {
     const { PIECES } = await import('/compose.js'), { make, loop } = PIECES[name], b = await make(), n = b.length, half = loop ? b.sampleRate / 2 : 0, L = b.getChannelData(0), R = b.getChannelData(1), o = new Int16Array((n + 2 * half) * 2);
     for (let i = 0; i < n + 2 * half; i++) { const k = (i - half + n) % n; o[i * 2] = L[k] * 32767; o[i * 2 + 1] = R[k] * 32767; }
