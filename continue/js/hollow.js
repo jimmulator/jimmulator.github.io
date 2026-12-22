@@ -12,7 +12,7 @@ export const MENDENV = { ...HOLLOWENV, sunC: [.42, .36, .34], amb: [.86, .76, .9
 // Where you can walk: the nave, the way out at the back, and as much of the bridge as there is.
 const FLAT = [[-6.7, 6.7, -12.9, 10.2], [-1.1, 1.1, 10, 12.4], [-1.15, 1.15, 12.2, 24.4]], SOLID = [[-1.7, 1.7, -11.9, -9.9], [-.95, .95, -3.45, -1.55], [-6.8, -4.4, -9.4, -6.4], [2.4, 6.8, 5.2, 9.6], [-6.8, -2.4, 5.2, 9.6]];
 const deck = z => z < 12 ? 0 : Math.sin(Math.min(1, (z - 12) / 14) * Math.PI / 2) * 1.6;
-export const HWALK = { x: 7, z0: -13, z1: 24.4, ok: (x, z) => !SOLID.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) && FLAT.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d), y: deck };
+export const HWALK = { x: 7, z0: -13, z1: 24.4, ok: (x, z) => !SOLID.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) && FLAT.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d), y: (x, z) => deck(z) };
 export const HFINDS = { font: [0, 1.05, -2.5, .6], fourth: [4.35, .15, -8.2, .7], organ: [-5.7, 1.2, -7.6, .9], candle: [6.1, 1.2, -5.2, .5], apse: [2.9, .75, -11.9, .55], edge: [.2, 2.5, 24.6, .7] };
 
 export function buildHollow(R) {
