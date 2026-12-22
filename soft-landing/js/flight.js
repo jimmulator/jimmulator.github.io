@@ -1,6 +1,6 @@
 // How things fly: a light electric aircraft with real forces on it. No drawing and no headset in here, so test/feel.mjs can fly it too.
 // Axes: -Z is the nose, +Y up, +X the right wing. Metres, seconds, radians, kilograms, newtons.
-import { quat, clamp } from './math.js';
+import { quat, clamp, smooth } from './math.js';
 export const G = 9.81, PLANE = {
   mass: 900, wing: 12, liftSlope: 5.2, zeroLift: -.035, stallAt: .27, clMax: 1.5,   // stalls near 28 m/s (100 km/h) in level flight
   drag0: .034, induced: .05, stallDrag: 1.1, sideForce: 1.1, flapLift: .55, flapDrag: .05, brakeDrag: .11,
@@ -45,9 +45,9 @@ export function steer(s, d, hard = 1) {
 // Where to aim so that something fired now, at `speed`, meets a moving target. null if it cannot.
 export function lead(from, to, tv, speed) { const d = to.map((v, i) => v - from[i]), a = dot(tv, tv) - speed * speed, b = 2 * dot(d, tv), c = dot(d, d), D = b * b - 4 * a * c; if (D < 0) return null; const q = Math.sqrt(D), t = Math.min(...[(-b - q) / (2 * a), (-b + q) / (2 * a)].filter(t => t > 0)); return Number.isFinite(t) ? { p: to.map((v, i) => v + tv[i] * t), t } : null; }
 
-// The seat. It looks where the nose looks but leans only part of the way with it. share: 0 keeps the horizon level, 1 is bolted to the craft.
+// The seat. It looks where the nose looks but leans only part of the way with it. share: 0 keeps the horizon level, 1 is bolted to the craft: no lag, so what you see and what the dial says are the same bank.
 export function seat(o, s, share, dt, snap) {
   const { f, u } = axes(s), up = clamp((Math.abs(f[1]) - .55) / .3, 0, 1), over = clamp(-u[1] * 3 + .3, 0, 1), k = Math.max(share, up, over), U = [u[0] * k, u[1] * k + (1 - k), u[2] * k], d = dot(U, f), side = len(U.map((v, i) => v - f[i] * d));
   const goal = quat.look(f, side > .05 ? U : u); if (!o.q || snap) { o.q = goal; o.rate = 0; return o; }
-  const was = o.q, dq = Math.abs(was.reduce((a, v, i) => a + v * goal[i], 0)), gap = 2 * Math.acos(Math.min(1, dq)), go = Math.min(gap * (1 - Math.exp(-9 * dt)), 2.6 * dt); if (gap > 1e-4) o.q = quat.nlerp(was, goal, go / gap); o.rate = (o.rate || 0) + (go / dt - (o.rate || 0)) * (1 - Math.exp(-6 * dt)); return o;
+  const was = o.q, dq = Math.abs(was.reduce((a, v, i) => a + v * goal[i], 0)), gap = 2 * Math.acos(Math.min(1, dq)), soft = Math.min(gap * (1 - Math.exp(-9 * dt)), 2.6 * dt), go = soft + (gap - soft) * smooth(.9, .99, share); if (gap > 1e-4) o.q = quat.nlerp(was, goal, go / gap); o.rate = (o.rate || 0) + (go / dt - (o.rate || 0)) * (1 - Math.exp(-6 * dt)); return o;
 }
