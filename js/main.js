@@ -28,7 +28,7 @@ function load() {
 const verb = () => S.device === 'xr' ? 'TRIGGER' : S.device === 'hands' ? 'PINCH' : S.device === 'pad' ? 'A' : S.device === 'key' ? 'ENTER' : PHONE ? 'TAP HERE' : 'CLICK HERE', dialHint = () => S.device === 'xr' ? 'THUMBSTICK: CHANGE CHANNEL' : S.device === 'hands' ? 'PINCH AT THE DIAL: NEXT CHANNEL' : S.device === 'pad' ? 'D-PAD: CHANGE CHANNEL' : S.device === 'key' ? 'ARROWS: CHANGE CHANNEL' : PHONE ? 'SWIPE: CHANGE CHANNEL' : 'CLICK THE DIAL: CHANGE CHANNEL';
 function television() {
   const c = ch(), tv = { osd: null, pic: null, res: [320, 240], flip: false, noise: S.noise, on: S.on, roll: S.roll, dim: 1 }; let light = [.3, .32, .36], pic = pics[c.id], key = c.id;
-  if (c.film && pic) { const i = Math.floor(clock * pic.fps) % pic.total, a = pic.at(i); key += i; light = a.light.map(v => v * 1.15); if (key !== picKey) { pic.draw(pics.reel, i); picT = R.canvasTex(pics.reel.cv, picT); } tv.res = [160, 120]; if (i % pic.n === 0) tv.noise = Math.max(tv.noise, .5); }
+  if (c.film && pic?.at) { const i = Math.floor(clock * pic.fps) % pic.total, a = pic.at(i); key += i; light = a.light.map(v => v * 1.15); if (key !== picKey) { pic.draw(pics.reel, i); picT = R.canvasTex(pics.reel.cv, picT); } tv.res = [160, 120]; if (i % pic.n === 0) tv.noise = Math.max(tv.noise, .5); }
   else if (c.id === 'letter') { if (key !== picKey) picT = R.canvasTex(pic.cv, picT); light = [.22, .22, .42]; tv.noise = Math.max(tv.noise, .10 + .05 * Math.sin(clock * .7)); tv.dim = .82; }
   else if (c.id === 'watch') { light = [.16, .22, .17]; key = ''; tv.noise = Math.max(tv.noise, .13); }
   else { if (!picT) picT = R.canvasTex(pics.reel.cv); tv.noise = Math.max(tv.noise, .97 - .22 * smooth(.6, 1, Math.sin(clock * .43))); key = ''; }
