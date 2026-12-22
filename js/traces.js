@@ -23,7 +23,7 @@ export class Traces {
   constructor(upload) {
     this.v = load().v || 0; this.list = [];
     for (const g of GAMES) for (const t of g.traces) { const parts = {}; for (const n in t.parts) { const o = {}; for (const kind in t.parts[n]) { const q = new Mesh(); t.parts[n][kind](q); o[kind] = q; } parts[n] = upload(o); } this.list.push({ ...t, ch: g.channel, memory: g.memory, parts, s: {}, k: 0 }); }
-    this.pool = Array.from({ length: 320 }, () => m4.create());
+    this.pool = Array.from({ length: 800 }, () => m4.create());
   }
   // You have sat down, or come back. The room rearranges itself between visits, never while you watch.
   visit(played) { const o = load(); o.v = this.v = (o.v || 0) + 1; if (played) (o.played ||= {})[played] = (o.played[played] || 0) + 1; try { localStorage[KEEP] = JSON.stringify(o); } catch {} const M = new Map(); for (const t of this.list) { if (!M.has(t.memory)) M.set(t.memory, { ...t.memory(), played: o.played?.[t.ch] || 0 }); t.m = M.get(t.memory); t.here = !t.on || !!t.on(t.m); t.s = {}; t.k = 0; } this.born = null; }
@@ -31,8 +31,8 @@ export class Traces {
   // w: { t, head, cam, xr }. `cam` when it is the camera in the corner that is looking. Returns { snow, moon, clock }: what a trace has taken over from the room.
   tick(w, dt) { this.born ??= w.t; w.age = w.t - this.born; w.wide = w.xr ? 1.15 : .9; for (const t of this.list) if (t.here) { t.k = Math.max(0, t.k - dt * 1.4); t.step?.(this.ctx(t, w), dt); } }
   place(w, draw) {
-    let n = w.cam ? 160 : 0; const took = {}; w.age = w.t - (this.born ?? w.t); w.wide = w.xr ? 1.15 : .9;
-    for (const t of this.list) if (t.here) { const c = this.ctx(t, w), b = 1 + (c.near ? .5 : 0) + t.k * 1.6; c.took = took; c.put = (part, p, q = ID, k = 1, o = {}) => { const g = t.parts[part]; if (!g) throw Error(t.id + ' has no part ' + part); draw(g, m4.fromQP(this.pool[n++ % 320], typeof q === 'number' ? yaw(q) : q, p, k), b === 1 ? o : { ...o, tint: (o.tint || [1, 1, 1]).map(v => v * b), glow: (o.glow ?? 1) * Math.min(b, 1.5) }); }; t.put(c); } return took;
+    let n = w.cam ? 400 : 0; const took = {}; w.age = w.t - (this.born ?? w.t); w.wide = w.xr ? 1.15 : .9;
+    for (const t of this.list) if (t.here) { const c = this.ctx(t, w), b = 1 + (c.near ? .5 : 0) + t.k * 1.6; c.took = took; c.put = (part, p, q = ID, k = 1, o = {}) => { const g = t.parts[part]; if (!g) throw Error(t.id + ' has no part ' + part); draw(g, m4.fromQP(this.pool[n++ % 800], typeof q === 'number' ? yaw(q) : q, p, k), b === 1 ? o : { ...o, tint: (o.tint || [1, 1, 1]).map(v => v * b), glow: (o.glow ?? 1) * Math.min(b, 1.5) }); }; t.put(c); } return took;
   }
   // The trace a ray passes closest to, if any.
   find(o, d, w) { let best = null, bd = 1; const l = Math.hypot(...d); for (const t of this.list) { if (!t.here || !t.at) continue; const p = typeof t.at === 'function' ? t.at(this.ctx(t, w)) : t.at; if (!p) continue; const e = p.map((v, i) => v - o[i]), s = (e[0] * d[0] + e[1] * d[1] + e[2] * d[2]) / l; if (s <= 0) continue; const q = Math.sqrt(Math.max(0, e[0] ** 2 + e[1] ** 2 + e[2] ** 2 - s * s)) / t.r; if (q < bd) bd = q, best = t; } return best; }
