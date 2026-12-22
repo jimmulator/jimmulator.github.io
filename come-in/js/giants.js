@@ -7,7 +7,7 @@ export const SLABS = (() => { const out = []; let X = SITES.comb.x - 95, g = 4; 
 const wW = i => 6 + 7.4 * i, wY = i => SITES.weight.y + 3 + 9 * i, wIn = i => wW(i) - 2.5, wF = i => wY(i) + 1;
 export const LEVELS = { weight: wF };
 
-export function giants({ S, block, face, build, lamps, ivy, rnd, road, BOXES, SPOTS, POSTS, CELLS, LIFTS }) {
+export function giants({ S, block, face, build, lamps, ivy, rnd, road, BOXES, SPOTS, POSTS, CELLS, LIFTS, DOORS }) {
   let L = []; const rod = (room, a, b, o = {}) => { const c = a.map((v, i) => (v + b[i]) / 2); RODS.push({ a, b, r: o.r || .12, room }); GLOW.push({ x: c[0], y: c[1], z: c[2], s: o.s || 7, k: .5, room }); L.push([c[0], c[1] - 1, c[2], o.far || 26, o.p || .95]); };
   const sun = (x, y, z, r, k = .85) => L.push([x, y, z, r, k, 1]), put = (x0, y0, z0, x1, y1, z1) => { if (x1 - x0 > .02 && y1 - y0 > .02 && z1 - z0 > .02) S.put({ x0, y0, z0, x1, y1, z1 }); };
   // A flat ring or plate at one height, seen from above (n 1) or below (n -1).
@@ -75,9 +75,12 @@ export function giants({ S, block, face, build, lamps, ivy, rnd, road, BOXES, SP
         const [a, b, l] = ramp[k], s = Math.sign(b - a), up = k < 3 ? F[k + 1].y : P0 + .4; road({ y: f.y }, [[x + a, z + l, f.y], [x + b, z + l, up]], 3.4, () => [l < 0 ? 1 : -1], I, m);
         if (k < 3) { const [x0, z0, x1, z1] = H[k], e = l < 0 ? z1 : z0 - .3, g = s > 0 ? x0 - .3 : x1; rail(x0, e, x1, e + .3, up, I); rail(g, z0, g + .3, z1, up, I); } }
       const bed = (u, k, s) => floraAt(c, m, S, x + u - 4, z + s * (d - 1.4) - 1, x + u + 4, z + s * (d - 1.4) + 1, F[k].y, rnd); for (const u of [28, 42]) bed(u, 2, -1); for (const u of [-42, 14, 28, 42]) bed(u, 2, 1);
+      block(x + 11.6, F[1].y, z - 6.6, x + 12.4, F[1].y + 3, z - 1.8, { ...I, foot: F[1].y }); // stands in the way of the light
       // One great lamp that has not been lit for a long time, and the chairs that were put out to watch it.
       for (const s of [-1, 1]) block(x + s * 20 - 1.4, F[1].y, z - 1.4, x + s * 20 + 1.4, F[1].top, z + 1.4, { ...I, no: 't' }); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) block(x - 50 + i * 12.5 + (i > 3 ? 8 : 0), F[3].y, z + s * 1.6 - .5, x - 47.8 + i * 12.5 + (i > 3 ? 8 : 0), F[3].y + .5, z + s * 1.6 + .5, { ...I, cut: 3, rep: 2, tex: 'warm' });
       build.into(c, () => { for (let i = 0; i < 9; i++) ivy(x - 48 + i * 12, F[2].y, z - d, 0, 1, 6, 4 + i * 3 % 4); }); }, 240); lamps([]); L = [];
+    // Halfway up each ramp hangs a gate. light.js says what lifts it; from above, anyone can.
+    ramp.forEach(([a, b, l], k) => { const s = Math.sign(b - a), up = (k < 3 ? F[k + 1].y : P0 + .4) - F[k].y, e = s > 0 ? H[k][0] : H[k][2], y0 = F[k].y + up * Math.abs(e - x - a) / Math.abs(b - a) - .15; DOORS.push({ id: 'eye' + (k + 1), ax: 'x', x: e - s * .3, z: z + Math.sign(l) * 5.7, y: y0, w: 3.2, h: F[k].top - y0, side: s, open: false, by: 'eye' }); });
     POSTS.push({ kind: 'eye', y: F[1].y + .1, way: [[x - 30, z], [x + 32, z - 4]] }, { kind: 'ear', y: F[2].y + .1, way: [[x + 50, z], [x + 4, z]] }, { kind: 'ear', y: F[2].y + .1, way: [[x - 50, z], [x - 14, z + 2]], big: true }, { kind: 'eye', y: F[3].y + .1, way: [[x + 52, z - 4], [x + 6, z - 4]] });
     BOXES.push({ kind: 'chest', x: x + 36, y: F[1].y, z: z - 7.8, yaw: Math.PI }, { kind: 'locker', x: x - 57.6, y: F[2].y, z: z + 3, yaw: Math.PI / 2 }, { kind: 'chest', x: x + 63, y: F[3].y, z, yaw: -Math.PI / 2 }); SPOTS.push({ at: [x + 3.5, P0 + .45, z - 6], kind: 'high' }); }
 
