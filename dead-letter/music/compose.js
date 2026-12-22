@@ -1,4 +1,4 @@
-// The music for Dead Letter's first world, "Everyone Is Asleep", written out as notes. A handful of tiny
+// The music for Goodnight, Pim's first world, "Everyone Is Asleep", written out as notes. A handful of tiny
 // samples are made here from sines and noise, then pitched, panned and sent through one echo and one
 // grainy reverb, as a PS1 sound chip did. The game plays the .mp3 files beside this one. After a change
 // here, run `node bake.mjs` to make them again.
