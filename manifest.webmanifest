@@ -1,0 +1,16 @@
+{
+ "name": "Dead Air",
+ "short_name": "Dead Air",
+ "description": "Strange PlayStation 1 style VR games, picked by turning the dial of an old television.",
+ "id": "/",
+ "start_url": "/?app",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "landscape",
+ "background_color": "#0c0812",
+ "theme_color": "#0c0812",
+ "icons": [
+  { "src": "/ps1-vr-racer/app/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "/ps1-vr-racer/app/icon-round.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}
