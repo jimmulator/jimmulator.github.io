@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.jimmulator.deadair",
+   "sha256_cert_fingerprints": [
+    "16:3A:4B:9B:65:EA:21:BD:25:45:02:BC:B9:51:AF:99:6F:75:0E:FD:BC:BB:C1:CD:83:B2:EA:13:A1:BE:E4:94"
+   ]
+  }
+ }
+]
