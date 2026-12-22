@@ -1,4 +1,5 @@
 // Come In: on a screen or in a headset. This file is hands, eyes and words; the rules are in game.js.
+import { LIGHTS } from './light.js';
 import { m4, quat, clamp } from './math.js';
 import { Renderer } from './render.js';
 import { paintAll } from './tex.js';
@@ -185,5 +186,5 @@ export async function boot(host) {
   function stop() { keep(); alive = false; cancelAnimationFrame(loop); off?.abort(); for (const k in key) key[k] = 0; for (const k in hit) delete hit[k]; if (document.pointerLockElement) document.exitPointerLock(); if (S) { S.removeEventListener('visibilitychange', seen); S.removeEventListener('end', ended); S = null; } snd.stop(); host.root.replaceChildren(); note = null; }
   function leave() { U.open = false; U.state = 'title'; U.over = null; stop(); host.home(); }
   async function go() { await host.take?.(); alive = true; last = 0; base = null; U.where = null; listen(); const bar = el('div', { className: 'ci-bar' }), vr = el('button', { onclick: enter }, 'Enter VR'); note = el('p', { className: 'ci-note', hidden: true }); bar.append(vr, ...(host.home ? [el('button', { onclick: leave }, 'Change channel')] : []), el('button', { onclick: e => { forget(); e.target.blur(); } }, 'Start over')); host.root.replaceChildren(el('style', {}, `.ci-bar{position:fixed;right:10px;top:10px;display:flex;gap:8px;z-index:2}.ci-bar button{font:bold 13px Verdana,sans-serif;color:#f0e4d4;background:#3a2e26;border:1px solid #d89040;border-radius:3px;padding:9px 13px;cursor:pointer}.ci-bar button:focus-visible{outline:3px solid #ffd868}.ci-bar [hidden],.ci-note[hidden]{display:none}.ci-note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);margin:0;max-width:90vw;background:#3a2e26;border:1px solid #d89040;border-radius:3px;padding:10px 14px;z-index:2;color:#f0e4d4;font:15px/1.4 Verdana,sans-serif}`), bar, note); check().then(b => { vr.hidden = !!b && !S; }); if (host.session) await join(host.session); else { if (host.home) snd.start(); if (!held) loop = requestAnimationFrame(flat); } }
-  U.home = !!host.home; await go(); return window.CI = { get g() { return g; }, set g(v) { g = v; }, U, R, V, P, S: () => S, enter, flatTick, flatDraw, key, hit, cam, press, begin, forget, Game, resume: go, leave };
+  U.home = !!host.home; await go(); return window.CI = { get g() { return g; }, set g(v) { g = v; }, U, R, V, P, S: () => S, enter, flatTick, flatDraw, key, hit, cam, press, begin, forget, Game, LIGHTS, resume: go, leave };
 }
