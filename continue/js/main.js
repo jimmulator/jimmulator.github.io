@@ -5,7 +5,6 @@ import { paintAll } from './tex.js';
 import { Game } from './game.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
-import { WALK, START } from './stage.js';
 import { QUEST, SEND, check, why } from './gate.js';
 const EYE = 1.6, FOV = 60 / 57.2958, NEAR = .05, FAR = 200;                // everyone meets the heroes standing up, even from a sofa
 
@@ -15,14 +14,14 @@ export async function boot(host) {
   const step = t => { const d = last ? (t - last) / 1000 : 1 / 72; last = t; return clamp(d, .001, .05); };
   // The press that picked this channel may still be held down, so nothing counts for a moment.
   const read = src => { const o = input.read(src); if (performance.now() < calm) Object.assign(o, { ok: false, undo: false, menu: false, run: false, navY: 0, snap: 0 }), o.hands.forEach(h => h.edge = false); return o; };
-  const walk = (o, dt, yaw) => { const [x, z] = o.move, l = Math.hypot(x, z); if (l < .1 || G.menu || G.talk?.now?.ask) return; const s = 2.3 * dt * Math.min(1, l) / l, c = Math.cos(yaw), n = Math.sin(yaw), r = G.rig; r.x = clamp(r.x + (x * c + z * n) * s, -WALK.x, WALK.x); r.z = clamp(r.z + (z * c - x * n) * s, WALK.z0, WALK.z1); };
+  const walk = (o, dt, yaw) => { const [x, z] = o.move, l = Math.hypot(x, z); if (l < .1 || G.menu || G.talk?.now?.ask) return; const s = 2.3 * dt * Math.min(1, l) / l, c = Math.cos(yaw), n = Math.sin(yaw), r = G.rig; const W = G.walk, X = clamp(r.x + (x * c + z * n) * s, -W.x, W.x), Z = clamp(r.z + (z * c - x * n) * s, W.z0, W.z1), ok = W.ok || (() => true); if (ok(X, Z) || !ok(r.x, r.z)) { r.x = X; r.z = Z; } else if (ok(X, r.z)) r.x = X; else if (ok(r.x, Z)) r.z = Z; };
 
   // --- in the headset ------------------------------------------------------------------------------------
   function xrFrame(t, f) { if (!S || f.session !== S) return; S.requestAnimationFrame(xrFrame); try { xrDraw(t, f); } catch (e) { console.error(e); } }
   let boxAt = null;
   function xrDraw(t, f) {
     const pose = f.getViewerPose(ref); if (!pose) return; const dt = step(t), hp = pose.transform.position, ho = pose.transform.orientation, H = [ho.x, ho.y, ho.z, ho.w];
-    if (!base) { const z = quat.rot(H, [0, 0, -1]); base = { q: quat.axis(0, 1, 0, -Math.atan2(-z[0], -z[2])), p: [hp.x, hp.y, hp.z] }; Object.assign(G.rig, { x: START[0], z: START[2], yaw: 0 }); boxAt = null; }
+    if (!base) { const z = quat.rot(H, [0, 0, -1]); base = { q: quat.axis(0, 1, 0, -Math.atan2(-z[0], -z[2])), p: [hp.x, hp.y, hp.z] }; Object.assign(G.rig, { x: G.spot[0], z: G.spot[2], yaw: 0 }); boxAt = null; }
     const rq = () => quat.axis(0, 1, 0, G.rig.yaw), local = p => { const v = quat.rot(base.q, [p.x - base.p[0], p.y - base.p[1], p.z - base.p[2]]); return [v[0], v[1] + EYE, v[2]]; }, raw = p => quat.rot(rq(), local(p)), pt = p => { const v = raw(p); return [v[0] + G.rig.x, v[1], v[2] + G.rig.z]; }, turn = o => quat.mul(rq(), quat.mul(base.q, [o.x, o.y, o.z, o.w]));
     const src = []; for (const s of S.inputSources) { if (s.handedness === 'none' || !s.gamepad || s.hand) continue; const i = s.handedness === 'left' ? 0 : 1, a = f.getPose(s.targetRaySpace, ref), g = s.gripSpace && f.getPose(s.gripSpace, ref), o = { i, gp: s.gamepad }; if (a) { o.q = turn(a.transform.orientation); o.p = pt((g || a).transform.position); o.raw = raw((g || a).transform.position); o.ray = { o: pt(a.transform.position), d: quat.rot(o.q, [0, 0, -1]) }; } src.push(o); }
     const o = read(src); if (o.recentre) { base = null; return; } const look0 = quat.rot(turn(ho), [0, 0, -1]);
@@ -47,7 +46,7 @@ export async function boot(host) {
   const rayAt = P => { const c = host.canvas, a = (c.clientWidth || 4) / (c.clientHeight || 3), A = 4 / 3, x = P.x * Math.max(1, a / A) * 1.03, y = P.y * Math.max(1, A / a) * 1.03, v = quat.rot(cam.q, [x * cam.tn * A, y * cam.tn, -1]), l = Math.hypot(...v); return { o: [...G.head], d: v.map(c => c / l) }; };
   input.wants = p => { if (G.state !== 'freeze' || G.menu) return false; const h = { i: 1, flat: true, ray: rayAt(p) }; return !!G.seek(h); };
   function flatTick(dt) {
-    const o = read(null); cam.yaw += o.turn[0]; cam.pitch = clamp(cam.pitch + o.turn[1], -1.1, 1.1); input.turn = [0, 0]; if (!G.menu && !G.talk) { cam.yaw += ((input.key.ArrowLeft ? 1 : 0) - (input.key.ArrowRight ? 1 : 0)) * dt * 1.8; if (G.state === 'freeze' || G.state === 'run') cam.pitch = clamp(cam.pitch + ((input.key.ArrowUp ? 1 : 0) - (input.key.ArrowDown ? 1 : 0)) * dt, -1.1, 1.1); } walk(o, dt, cam.yaw);
+    if (G.moved) { G.moved = false; cam.yaw = 0; cam.pitch = -.12; } const o = read(null); cam.yaw += o.turn[0]; cam.pitch = clamp(cam.pitch + o.turn[1], -1.1, 1.1); input.turn = [0, 0]; if (!G.menu && !G.talk) { cam.yaw += ((input.key.ArrowLeft ? 1 : 0) - (input.key.ArrowRight ? 1 : 0)) * dt * 1.8; if (G.state !== 'title') cam.pitch = clamp(cam.pitch + ((input.key.ArrowUp ? 1 : 0) - (input.key.ArrowDown ? 1 : 0)) * dt, -1.1, 1.1); } walk(o, dt, cam.yaw);
     cam.q = quat.mul(quat.axis(0, 1, 0, cam.yaw), quat.axis(1, 0, 0, cam.pitch)); G.head = [G.rig.x, EYE + .12, G.rig.z]; G.look = quat.rot(cam.q, [0, 0, -1]); const p = input.ptr;
     if (p.seen && (input.device !== 'touch' || p.id !== null || o.click)) { const ray = rayAt(p); if (o.click && (G.menu || G.talk?.now?.ask)) { const P = G.menu ? G.menuP : G.askP; if (P.m && !P.hit(ray)) o.ok = false; } o.rays.push(ray); o.hands.push({ i: 1, flat: true, ray, grab: p.on, edge: p.edge, slide: input.slide || p.right || !!input.key.ShiftLeft || !!input.key.ShiftRight, stick: 0 }); } p.edge = false; G.tick(dt, o); G.pulses = []; dressing();
   }
@@ -69,9 +68,9 @@ export async function boot(host) {
     if (S) return S.end(); if (opening) return; opening = true; let s = null; try { if (!navigator.xr) throw Error(await check()); const asked = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }); snd.start(); host.tell?.('Starting VR. If the headset asks for permission, choose Allow.'); s = await asked; host.session = s; await join(s); host.tell?.(''); }
     catch (e) { console.error(e); if (s) await s.end().catch(() => {}); host.tell?.(navigator.xr ? why(e, !!s) : e.message); } finally { opening = false; }
   }
-  const wake = () => { const fresh = !snd.cx; snd.start(); if (fresh && (G.state === 'title' || G.state === 'talk')) snd.town(); }, hide = () => { last = 0; if (!S) snd.hush(document.hidden); };
+  const wake = () => { const fresh = !snd.cx; snd.start(); if (fresh && (G.state === 'title' || G.state === 'talk' || G.state === 'inn')) G.song(); }, hide = () => { last = 0; if (!S) snd.hush(document.hidden); };
   function listen(on) { const f = on ? 'addEventListener' : 'removeEventListener'; window[f]('pointerdown', wake); window[f]('keydown', wake); document[f]('visibilitychange', hide); }
   function stop() { alive = false; cancelAnimationFrame(loop); listen(false); input.clear(); input.enabled = false; if (S) { S.removeEventListener('visibilitychange', seen); S.removeEventListener('end', ended); S = null; } snd.stop(); host.root.replaceChildren?.(); bar = null; }
   async function run() { await host.take?.(); alive = true; input.clear(); input.enabled = true; calm = performance.now() + 400; last = 0; listen(true); dress(); G.fade = 0; if (host.session) { await join(host.session); wake(); } else { if (host.home) wake(); if (!still) loop = requestAnimationFrame(flat); } }
-  await run(); return window.CQ = { G, R, S: () => S, input, enter, snd, cam, flatTick, flatDraw, resume: async () => { G.menu = G.talk = null; G.reset(); G.title(); await run(); } };
+  await run(); return window.CQ = { G, R, S: () => S, input, enter, snd, cam, flatTick, flatDraw, resume: async () => { G.menu = G.talk = null; G.title(); await run(); } };
 }
