@@ -41,6 +41,16 @@ const MAKE = {
   bells: () => struck(1.8, [[1, .7, 2.6], [2.756, .3, 5], [5.404, .14, 10], [13.3, .05, 30]]),
   tuba: () => held([[1, 1], [2, .7], [3, .35], [4, .15], [5, .06]], .01, .015),
   jingle: () => { let p = 0; return sample(.2, (t, R) => { const x = R() * 2 - 1, v = x - p; p = x; let m = 0; for (const f of [5230, 6370, 7910, 8840]) m += Math.sin(TAU * f * t); return (v * .5 + m * .25) * Math.exp(-t * 22) * Math.min(1, t * 300); }); },
+  // The cathedral: boys and men who never breathe in, a small organ with three stops, a pane being tapped, a drop
+  // of rain leaving the floor, and drums the size of doors.
+  boys: () => crowd((f, h) => (.5 * peak(f, 350, 220) + peak(f, 900, 260) + .45 * peak(f, 1250, 200) + .3 * peak(f, 2900, 450)) / h ** .4, .003, 401),
+  men: () => crowd((f, h) => (peak(f, 330, 230) + .7 * peak(f, 640, 200) + .2 * peak(f, 2500, 400)) / h ** .5, .0036, 409),
+  stopped: () => held([[1, 1], [3, .2], [5, .05]], .006, .035),
+  principal: () => held([[1, .8], [2, .7], [3, .35], [4, .45], [6, .22], [8, .26], [12, .08], [16, .06]], .006, .015),
+  pane: () => struck(3, [[1, .6, 1.5], [2.32, .3, 2.4], [4.25, .2, 4], [6.63, .1, 7]]),
+  upward: () => sample(.2, t => Math.sin(TAU * (500 * t + 2600 * t * t + 6000 * t ** 3)) * Math.sin(Math.PI * t / .2) ** 1.5),
+  doors: () => sample(.9, (t, R) => Math.tanh(1.6 * (Math.sin(TAU * (58 * t + 1.6 * (1 - Math.exp(-t * 26)))) * Math.exp(-t * 5.5) + .35 * Math.sin(TAU * 133 * t) * Math.exp(-t * 11) + (R() - .5) * .5 * Math.exp(-t * 90)))),
+  toms: () => sample(.5, (t, R) => Math.sin(TAU * (112 * t + 1.4 * (1 - Math.exp(-t * 32)))) * Math.exp(-t * 9) + .3 * Math.sin(TAU * 236 * t) * Math.exp(-t * 17) + (R() - .5) * .4 * Math.exp(-t * 110)),
   // The inn: a music box on the shelf over the fire, and something low and wooden that breathes.
   shelf: () => { const d = struck(5, [[1, .8, 1], [2.004, .1, 2.2], [4.02, .14, 5], [7.9, .05, 16]]), R = rng(27); for (let i = 0; i < 70; i++) d[i] += (R() - .5) * .16 * (1 - i / 70); return d; },
   oak: () => held([[1, 1], [2, .35], [3, .28], [4, .06], [5, .07]], .012, .03),
@@ -181,4 +191,63 @@ const inn = () => {
   return record({ bpm: 80, bars: 36, beats: 3, seed: 22, echo: 1, feed: .2, room: .36, loud: .075, kit: ['shelf', 'gut', 'oak', 'bells', 'blank'] }, write);
 };
 
-export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true } };
+// ---- Cold Hollow. One tune for both pieces, in D. Its second half is its first half upside down, as the river is.
+const VOW = [[0, 74, 2], [2, 76, 1], [3, 77, 1], [4, 76, 3.5], [8, 74, 2], [10, 72, 2], [12, 69, 3.5], [16, 77, 2], [18, 79, 1], [19, 81, 1], [20, 79, 3.5], [24, 77, 2], [26, 76, 2], [28, 74, 4]], WOV = VOW.map(([q, n, l]) => [q, 148 - n, l]);
+const vDm = [38, [57, 62, 65, 69]], vAm = [36, [57, 60, 64, 69]], vBb = [34, [58, 62, 65, 70]], vF = [33, [57, 60, 65, 69]], vC = [36, [55, 60, 64, 67]], vGm = [43, [58, 62, 64, 67]], vD = [38, [57, 62, 66, 69]], vG = [43, [55, 59, 62, 67]], vF2 = [41, [57, 60, 65, 69]], vGB = [35, [59, 62, 67, 71]], vEm = [40, [55, 59, 62, 67]];
+const UP = [vDm, vAm, vBb, vF, vBb, vC, vGm, vD], DOWN = [vG, vF2, vGB, vC, vEm, vF2, vG, vD];
+
+// "hollow": 30 bars at 80, which is 90 seconds. What is not right: the echo comes first. Before each note the choir sings, the
+// building has already answered it, and the answer stops as the note begins.
+// Bars 0 organ, 2 the tune, 10 the river, 14 the tune turned over, 22 both at once, 28 the river again.
+const hollow = () => {
+  const { at, write } = score(30, 4), R = rng(90);
+  const early = (T, n, g, pan) => { const lead = 1.35; at(((T * .75 - lead) / .75 + 120) % 120, (d, t) => { d.hit('boys', t, g, { n, d: lead, at: lead * .93, re: .02, loop: 1, off: R() * 2, lp: 1900, pan: -pan, rv: .35 }); d.hit('pane', t + lead * .55, g * .35, { n: n + 12, d: lead * .45, at: lead * .4, re: .02, pan, rv: .2 }); }); };
+  const choir = (bar, notes, up, g, pan = 0) => { for (const [q, n, l] of notes) { const T = bar * 4 + q; early(T, n + up, g * .6, pan || .5); at(T, (d, t) => { const s = l * d.b; for (const [c, p, k] of [[0, pan, 'boys'], [.06, pan + .4, 'boys'], [-12, pan - .3, 'men']]) d.hit(k, t, g * (c < -1 ? .8 : 1) * (c === .06 ? .6 : 1), { n: n + up + c, d: s * .99, at: .12, re: Math.min(.35, s * .3), loop: 1, off: R() * 2, lp: 4200, pan: p, rv: .08 }); }); } };
+  const organ = (bar, chords, g = 1, feet = 1) => chords.forEach(([root, hand], c) => at((bar + c) * 4, (d, t) => { hand.forEach((n, i) => d.hit('stopped', t + i * .012, .055 * g, { n, d: 3.9 * d.b, at: .04, re: .12, loop: 1, pan: (i - 1.5) * .35, rv: .35 })); if (feet) { d.hit('stopped', t, .075 * g, { n: root < 36 ? root + 12 : root, d: 3.9 * d.b, at: .07, re: .2, loop: 1, rv: .3 }); d.hit('principal', t, .02 * g, { n: root < 36 ? root + 12 : root, d: 3.9 * d.b, at: .07, re: .2, loop: 1, lp: 900, rv: .3 }); } }));
+  // Rain, going home.
+  const rain = (bar, bars, g) => { for (let q = bar * 4; q < (bar + bars) * 4; q += .3 + R() * 1.5) { const n = [62, 64, 65, 69, 72, 74][Math.floor(R() * 6)], p = R() * 1.8 - .9; at(q, (d, t) => d.hit('upward', t, g * (.5 + R()), { n: n - 5, pan: p, rv: .7 })); } };
+  // The river overhead, and something very large turning over in it.
+  const river = (bar, bars) => { for (let k = 0; k < bars; k += 2) at((bar + k) * 4, (d, t) => { for (const [n, to, p] of [[74, 73.8, -.7], [76, 76.2, .7], [81, 80.9, 0]]) d.hit('boys', t, .022, { n, to, d: 9 * d.b, at: 3 * d.b, re: 4 * d.b, loop: 1, off: R() * 2, lp: 2400, pan: p, rv: .8 }); }); at((bar + 1) * 4, (d, t) => { d.hit('men', t, .075, { n: 45, to: 38, d: 6.5, at: 2.5, re: 3, loop: 1, lp: 600, pan: -.6, rv: .7 }); d.hit('men', t + 1.2, .05, { n: 50, to: 45, d: 5.6, at: 2.2, re: 2.6, loop: 1, lp: 700, pan: .6, rv: .7 }); }); };
+  const panes = (bar, chords, g = .06) => chords.forEach(([, hand], c) => [[1, 3], [2.5, 1]].forEach(([q, i]) => (c + i) % 3 && at((bar + c) * 4 + q, (d, t) => d.hit('pane', t, g, { n: hand[i] + 12, pan: i - 2, rv: .7, dl: .2 }))));
+
+  organ(0, [vDm, vC], .9); rain(0, 30, .02); organ(2, UP); choir(2, VOW, 0, .2); panes(6, UP.slice(4));
+  river(10, 4); organ(10, [vDm, vDm, vG, vG], .75); rain(10, 4, .04); panes(10, [vDm, vDm, vG, vG], .07);
+  organ(14, DOWN); choir(14, WOV, 0, .2); panes(14, DOWN, .05);
+  // Right way up and upside down at the same time, six bars of it, and then it is only the river.
+  const BOTH = [[38, [57, 62, 65, 69]], [36, [57, 60, 64, 69]], [43, [55, 58, 62, 67]], [45, [57, 60, 64, 69]], [34, [58, 62, 65, 69]], [38, [57, 62, 67, 69]]]; organ(22, BOTH, 1.05); choir(22, VOW.filter(e => e[0] < 16), 0, .18, -.4); choir(22, WOV.filter(e => e[0] < 12), 0, .12, .4); choir(22, [[16, 77, 2], [18, 76, 2], [20, 74, 4]], 0, .18, -.2); panes(22, BOTH, .06);
+  organ(28, [vDm, vC], .8); river(27, 2);
+  return record({ bpm: 80, bars: 30, seed: 41, echo: 1.5, feed: .25, room: .5, loud: .08, kit: ['boys', 'men', 'stopped', 'principal', 'pane', 'upward'] }, write);
+};
+
+// "dive": the fight under the river. Laid out exactly as "fight" is: 8 phrases of 8 beats at 140, landing on beat 6.
+const DIVE = [
+  { chords: [vDm, [34, [58, 62, 65, 70]], [36, [55, 60, 64, 67, 72]]], lead: [[0, 74, 1.5], [1.5, 76, .5], [2, 77, 1.5], [3.5, 76, .5], [4, 74, 1], [5, 72, .5], [5.5, 74, .5], [6, 76, 2]] },
+  { chords: [vDm, [43, [58, 62, 67, 70]], [33, [57, 61, 64, 69]]], lead: [[0, 77, 1.5], [1.5, 79, .5], [2, 81, 1.5], [3.5, 79, .5], [4, 82, 1], [5, 81, .5], [5.5, 79, .5], [6, 81, 2]] },
+  { chords: [[34, [58, 62, 65, 70]], [36, [60, 64, 67, 72]], [41, [57, 60, 65, 69, 72]]], lead: [[0, 82, 1], [1, 81, .5], [1.5, 79, .5], [2, 77, 1], [3, 74, 1], [4, 79, 1], [5, 81, .5], [5.5, 82, .5], [6, 84, 2]] },
+  { chords: [[43, [58, 62, 67, 70]], [39, [58, 63, 67, 70]], [33, [55, 61, 64, 69]]], lead: [[0, 86, 1], [1, 82, .5], [1.5, 79, .5], [2, 77, 1], [3, 79, .5], [3.5, 82, .5], [4, 79, .75], [4.75, 82, .75], [5.5, 87, .5], [6, 85, 2]] },
+  { chords: [vG, vF2, [43, [55, 59, 62, 67, 71]]], wide: 1, lead: [[0, 74, 3], [3, 72, .5], [3.5, 71, .5], [4, 72, 1.5], [5.5, 69, .5], [6, 74, 2]] },
+  { chords: [vEm, vF2, [38, [57, 62, 66, 69, 74]]], wide: 1, lead: [[0, 76, 2], [2, 79, 1], [3, 76, 1], [4, 77, 1.5], [5.5, 79, .5], [6, 78, 2]] },
+  { chords: [vDm, [43, [58, 62, 67, 70]], [34, [57, 58, 62, 65]]], lead: [[0, 86, .5], [.5, 81, .5], [1, 77, .5], [1.5, 81, .5], [2, 86, 1], [3, 84, 1], [4, 82, .5], [4.5, 86, .5], [5, 84, .5], [5.5, 82, .5], [6, 81, 2]] },
+  { chords: [[34, [58, 62, 65, 70]], [40, [58, 62, 64, 67]], [33, [55, 58, 61, 64]]], lead: [[0, 82, .5], [.5, 86, .5], [1, 89, 1.5], [2.5, 88, .5], [3, 86, .5], [3.5, 82, .5], [4, 79, .75], [4.75, 82, .75], [5.5, 86, .5], [6, 88, 2]] },
+];
+const dive = () => {
+  const { at, write } = score(16, 4), R = rng(140), KIT = { d: ['doors', .2, 0], o: ['toms', .26, 0], s: ['crack', .3, .05], x: ['crash', .16, .4], t: ['tss', .09, -.35] };
+  DIVE.forEach(({ chords, lead, wide }, p) => {
+    const T = p * 8, spans = [[0, 4], [4, 2], [6, 2]], add = (q, fn) => at(T + q, fn), stop = (d, q, len) => Math.min(len, 7.9 - q) * d.b;
+    // Low drums in threes and twos, against everything else in fours.
+    const lines = wide ? ['x...............', 'D.....D.....D...D.....D.D.......', '....................o.o.O.....o.', 't...t...t...t...t...t...t.......'] : ['x...............', p & 1 ? 'D..D..D...D..D..D..D..D.D.......' : 'D.....D..D....D.D.....D.D.......', p & 1 ? '..o.o..OO.o.o.O.o.O.oOOOO...o.oo' : '...oo.....oo..o...oo..OOO.....oo', p & 1 ? '....S.......S.......S...S.......' : '....S.......S.......S...........', 't.t.t.t.t.t.t.t.t.t.t.t.t.......'];
+    for (const line of lines) [...line].forEach((ch, i) => { const v = KIT[ch.toLowerCase()]; if (v && ch !== '.') add(i / 4, (d, t) => d.hit(v[0], t, v[1] * (ch === 'o' ? .5 : ch === 'x' && p & 1 ? .5 : 1) * (.94 + .12 * R()), { n: ch.toLowerCase() === 'o' ? 60 + [0, 3, -2, 5][i & 3] : 60, d: ch === 'x' ? 1.6 : Math.min(.9, (31.7 - i) / 4 * d.b), re: .05, pan: ch.toLowerCase() === 'o' ? (i % 8 - 3.5) * .18 : v[2], rv: .09 })); });
+    spans.forEach(([q0, len], c) => { const [root, hand] = chords[c], land = c === 2, low = root < 38 ? root + 12 : root;
+      // Pedals: the feet walk in eighths, then stand.
+      if (land) add(q0, (d, t) => { d.hit('principal', t, .13, { n: low, d: stop(d, q0, 2), at: .01, re: .1, loop: 1, lp: 2200, rv: .1 }); d.hit('principal', t, .06, { n: low - 12, d: stop(d, q0, 2), at: .01, re: .1, loop: 1, lp: 1500 }); });
+      else for (let i = 0; i < len * 2; i++) add(q0 + i / 2, (d, t) => d.hit('principal', t, i % 2 ? .09 : .13, { n: low + (wide ? 0 : [0, 0, 12, 0, 7, 0, 12, 7][i]), d: d.b * (wide ? .46 : .36), at: .008, re: .05, loop: 1, lp: 1800, rv: .06 }));
+      // Hands: a running figure on the small stops, full organ on the landing.
+      if (!land) for (let i = 0; i < len * 4; i++) add(q0 + i / 4, (d, t) => d.hit('principal', t, .04, { n: hand[[3, 2, 1, 2, 3, 1, 2, 0][i % 8]] + 12, d: d.b * .22, at: .005, re: .03, loop: 1, pan: i & 1 ? .5 : .3, rv: .08 }));
+      add(q0, (d, t) => hand.forEach((n, i) => { const s = land ? stop(d, q0, 2) : wide ? len * d.b * .97 : d.b * .7, o = { d: s, at: .012, re: Math.min(.12, s * .3), loop: 1, pan: (i / (hand.length - 1) - .5) * 1.4, rv: .1 }; d.hit('principal', t, land ? .055 : .045, { n, ...o }); d.hit('men', t, land || wide ? .07 : .06, { n, ...o, at: .03, off: R() * 2 }); if (land || wide) d.hit('boys', t, .045, { n: n + 12, ...o, at: .05, off: R() * 2 }); }));
+      if (!land && !wide) for (const q of [1.5, 3].filter(q => q < len)) add(q0 + q, (d, t) => hand.forEach((n, i) => d.hit('men', t, .055, { n, d: d.b * .45, at: .02, re: .08, loop: 1, off: R() * 2, pan: (i - 1.5) * .4, rv: .1 }))); });
+    for (const [q, n, len] of lead) add(q, (d, t) => { const s = stop(d, q, len * .96), o = { d: s, re: Math.min(.12, s * .3), loop: 1, rv: .12 }; for (const [k, pan] of [[-.05, -.3], [.05, .3]]) d.hit('boys', t, .2, { n: n + k, at: .02, off: R() * 2, pan, ...o }); d.hit('principal', t, wide ? .06 : .13, { n, at: .008, pan: .1, ...o }); d.hit('men', t, .08, { n: n - 12, at: .03, off: R() * 2, ...o }); if (!wide && len >= 1) d.hit('pane', t, .06, { n: n + 12, d: Math.min(s, 1), re: .2, pan: -.5, rv: .1 }); });
+  });
+  return record({ bpm: 140, bars: 16, seed: 14, echo: .5, feed: .08, room: .2, loud: .14, kit: ['principal', 'boys', 'men', 'pane', 'doors', 'toms', 'crack', 'crash', 'tss'] }, write);
+};
+
+export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true } };

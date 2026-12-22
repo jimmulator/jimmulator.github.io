@@ -1,0 +1,3 @@
+// An umbrella, in copper and teal. It hangs upside down until somebody takes it.
+import { TAU } from './math.js';
+export function umbrella(d, _) { d.set({ tex: 'oak', col: [1.2, 1, 1] }); d.tube([[0, 0, 0, .018], [0, 1.0, 0, .018]], 5, { rep: .4 }); d.tube([[0, .02, 0, .02], [.0, -.06, .02, .02], [0, -.09, .08, .02], [0, -.03, .13, .018]], 5, { rep: .3 }); const n = 8; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, p = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; for (const [r0, y0, r1, y1] of [[0, 1.02, .32, .94], [.32, .94, .56, .74]]) { d.set({ tex: i & 1 ? 'teal' : 'copper', col: [1.4, 1.4, 1.4] }); d.quad(p(a, r1, y1), p(b, r1, y1), p(b, r0, y0), p(a, r0, y0), { two: true, out: [0, 1, 0], uv: [0, 0, 1, .5] }); } } }
