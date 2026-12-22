@@ -1,6 +1,7 @@
 // A stick and a throttle to take hold of, or thumbsticks, keys, mouse, gamepad and glass, all turned into the same few wishes:
 // { pitch, roll, yaw, lift, throttle, brake, fire, scan, act, ok, nav, view, menu, sit }.
 import { quat, clamp } from './math.js';
+import { PHONE } from './phone.js';
 import { expo } from './flight.js';
 import { head } from './ship.js';
 export const WAYS = ['STICK AND THROTTLE', 'THUMBSTICKS'], STICK = [.24, -.42, -.38], LEVER = [-.31, -.42, -.36], TRAVEL = .22;    // where they sit, measured from your eyes, and the lever's whole throw in metres
@@ -11,7 +12,8 @@ export class Input {
     this.on = false; this.way = 0; this.touch = !!globalThis.matchMedia?.('(pointer: coarse)').matches; this.ptr = { x: 0, y: 0 }; this.pad = {}; this.clear();
     const L = (t, n, f) => t.addEventListener(n, e => { if (this.on) f(e); }), at = e => { const r = el.getBoundingClientRect(); this.ptr.x = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); this.ptr.y = clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1); this.touch = e.pointerType === 'touch'; };
     L(window, 'keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) return; if (/BUTTON|^A$/.test(e.target.tagName) && /Enter|Space/.test(e.code)) return; this.key[e.code] = this.hit[e.code] = 1; this.touch = false; if (/Arrow|Space/.test(e.code)) e.preventDefault(); }); L(window, 'keyup', e => { this.key[e.code] = 0; }); L(window, 'blur', () => { this.key = {}; this.down = 0; });
-    L(el, 'pointermove', at); L(el, 'pointerdown', e => { at(e); if (e.pointerType === 'touch') { this.finger = e.pointerId; this.hit.Tap = 1; } else { this.down |= e.button === 2 ? 2 : 1; this.hit.Click = e.button === 0 ? 1 : 0; } }); for (const n of ['pointerup', 'pointercancel']) L(el, n, e => { if (e.pointerType === 'touch') { this.ptr.x = this.ptr.y = 0; } else this.down &= e.button === 2 ? 1 : 2; }); L(el, 'contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.power = clamp(this.power - Math.sign(e.deltaY) * .06, 0, 1); }, { passive: false });
+    if (PHONE) L(el, 'pointerup', e => { const r = el.getBoundingClientRect(); this.tapAt = [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; this.hit.Tap = 1; }); // the stick steers there, so the picture is only for tapping
+    const F = PHONE ? () => {} : L; F(el, 'pointermove', at); F(el, 'pointerdown', e => { at(e); if (e.pointerType === 'touch') { this.finger = e.pointerId; this.hit.Tap = 1; } else { this.down |= e.button === 2 ? 2 : 1; this.hit.Click = e.button === 0 ? 1 : 0; } }); for (const n of ['pointerup', 'pointercancel']) F(el, n, e => { if (e.pointerType === 'touch') { this.ptr.x = this.ptr.y = 0; } else this.down &= e.button === 2 ? 1 : 2; }); L(el, 'contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.power = clamp(this.power - Math.sign(e.deltaY) * .06, 0, 1); }, { passive: false });
   }
   clear() { this.key = {}; this.hit = {}; this.prev = {}; this.down = 0; this.power = 0; this.held = [null, null]; this.def = [0, 0, 0]; this.pad = {}; }
   // A button already down when we arrived does not count until it has been let go.
