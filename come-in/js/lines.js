@@ -2,7 +2,7 @@
 export const MATE = 'IDA', SAY = {
   // meeting, and the road
   meet1: 'Don\'t shout. It carries up here.', meet2: 'Ida. I kept the machines running, back when anyone asked me to.', meet3: 'That voice on the radio. You hear your name. I hear mine.', lift: 'The lift wants a cell. It always wanted a cell.', liftOn: 'Listen to that. Still runs.', small: 'Barred from this side. Whoever did it didn\'t want to be followed.', door: 'There. Now it\'s a road.',
-  tall: 'A caretaker. Take nothing in front of it and it won\'t look twice.', anger: 'You had to touch it.', pale: 'Pale ones. Blind as stones. Walk, don\'t run.', quiet1: 'Not the radio. Not near them. Please.', quiet2: 'They came back from it. Leave them be.',
+  tall: 'A caretaker. Take nothing, and don\'t stand there being looked at.', anger: 'You had to touch it.', pale: 'Pale ones. Blind as stones. Walk, don\'t run.', quiet1: 'Not the radio. Not near them. Please.', quiet2: 'They came back from it. Leave them be.',
   word1: 'It said something after the name. You heard that?', word2: 'My girl never called me Mom. She called me Ida. Just like that.', word3: 'Remember that one. I don\'t like where it\'s going.', end: 'I\'d like to sit down a minute.',
   camp: 'Good. A fire. I was starting to think you didn\'t sleep.', fell: 'You dropped everything but your manners. Go and get it.', stair: 'Stairs to nowhere. I never saw the drawings.', cube: 'Always warm. Nobody ever told us what it was heating.', ring: 'Don\'t stand in the middle too long.', weight: 'Thirty years I\'ve waited for that to fall.', line: 'Up here you can see the whole mistake.', hook: 'You\'ll break your neck, and I\'ll be carrying your bag.', wing: 'You\'re going to jump. Of course you are.',
   // working together
@@ -11,4 +11,5 @@ export const MATE = 'IDA', SAY = {
   drink: 'Here. Drink. You look like a boiled boot.', ask: 'I\'m parched. Can you spare the water?', thirst: 'I need a drink.', bindP: 'Hold still. You\'re hurt.', bindC: 'Give me a moment. I\'m hurt.', lift2: 'I\'m coming. Stay with me.', back: 'I\'m hurt. I\'m going back.', thanks: 'Thank you.', owe: 'I owe you one.', scold: 'Mind yourself. I\'m not carrying you.',
   doubt1: 'That leaves you alone with it. Point again if you\'re sure.', doubt2: 'I wouldn\'t make it. Point again if you\'re sure.', yours: 'Your call.', good: 'Good.', wont: 'All right. I won\'t.', sorry: 'That was a bad idea. Mine. Sorry.', right: 'You were right. Don\'t get used to it.',
   far: 'They hear further than I thought.', deaf: 'They hardly hear a thing.', sees: 'They see further than I thought.', blind: 'They don\'t see far. Good.',
+  radio1: 'You talked back to it. And it answered you.', radio2: 'Use it if you must. But don\'t ever tell it who you are.',
 }, ORDER = Object.keys(SAY);
