@@ -1,7 +1,7 @@
 // The square in front of the inn. It was painted for one camera, standing where you start. Metres, looking along -z.
 import { Mesh } from './mesh.js';
 import { m4, quat, rng, TAU } from './math.js';
-import { Part, board, lay } from './figures.js';
+import { Part, board, lay, rubber } from './figures.js';
 export const START = [.1, 0, 4.9], WALK = { x: 11, z0: -12.5, z1: 6.4 };
 const BOARDS = [['inn', -5.2, -5.2, .42, 7.8, 6.5], ['tower', .75, -7.4, -.05, 3.7, 8.7], ['row', 6.0, -5.0, -.42, 7.6, 6.3], ['wing', -8.6, .2, 1.15, 3.9, 6.5], ['wing', 8.6, .6, -1.15, 3.9, 6.5]];
 const FOLK = [['baker', 4.6, -3.5, -.25, 1.85], ['granny', -5.9, -2.7, .4, 1.6], ['child', -4.9, -2.95, .3, 1.15]];
@@ -30,7 +30,9 @@ export function buildStage(R) {
   const card = (n, s) => { const q = new Part(); for (const o of [[0, 0, 1], [1, 0, 0]]) lay(q.cut, n, (u, v) => o[0] ? [0, (.5 - v) * s, (u - .5) * s] : [(u - .5) * s, (.5 - v) * s, 0], { two: 1, out: o }); return q; };
   const quill = new Part(); { const q = quill.op; q.set({ tex: 'white', col: [1, .92, .8] }); q.tube([[0, 0, .5, .004], [0, 0, .36, .03], [0, 0, -.45, .014]], 5); q.set({ tex: 'scarf', col: [1.3, 1.3, 1.3] }); for (const a of [0, TAU / 3, TAU / 1.5]) { const c = Math.cos(a), s = Math.sin(a); q.quad([0, 0, -.1], [c * .1, s * .1, -.3], [c * .1, s * .1, -.56], [0, 0, -.45], { two: true, out: [-s, c, 0] }); } }
   const knife = new Part(); knife.op.set({ tex: 'blade', col: [1.3, 1.3, 1.3] }); knife.op.quad([-.035, 0, -.02], [.035, 0, -.02], [.004, 0, .26], [-.004, 0, .26], { two: true, out: [0, 1, 0] }); knife.op.set({ tex: 'oak' }); knife.op.box(0, -.02, -.1, .035, .04, .16, { rep: .2 });
-  return { folk, stage: up(P), far: up(far), crate: up(crate), shadow: up(shadow), fire: up(card('flame', .62)), spark: up(card('sparkle', .5)), burst: up(card('burst', .8)), quill: up(quill), knife: up(knife) };
+  // The ball in flight, one ring of a bell's sound, and the slow bubble.
+  const ball = new Part(), ring = new Part(), orb = new Part(), hoop = (d, r, w, f) => d.tube(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU; return [...f(Math.sin(a) * r, Math.cos(a) * r), w]; }), 4, { rep: .4 }); rubber(ball.op, .13); ring.op.set({ tex: 'pearl', col: [1, 1, 1] }); hoop(ring.op, 1, .02, (a, b) => [a, 0, b]); orb.op.set({ tex: 'pearl', col: [1, 1, 1] }); for (let i = 0; i < 3; i++) { const c = Math.cos(i * TAU / 6), s = Math.sin(i * TAU / 6); hoop(orb.op, 1, .006, (a, b) => [a * c, b, a * s]); } for (const h of [-.5, .25]) hoop(orb.op, Math.sqrt(1 - h * h), .006, (a, b) => [a, h, b]);
+  return { ball: up(ball), ring: up(ring), orb: up(orb), folk, stage: up(P), far: up(far), crate: up(crate), shadow: up(shadow), fire: up(card('flame', .62)), spark: up(card('sparkle', .5)), burst: up(card('burst', .8)), quill: up(quill), knife: up(knife) };
 }
 
 // Inside the inn: three painted walls, no ceiling, and the fourth side open to whoever is watching.
@@ -66,7 +68,7 @@ export function buildInn(R, S) {
 // Three islands you can walk to over the fallen walls, a sea with the sunset in it, and pieces of the town that were put away wrong.
 export const ISLES = [[-13.4, -.6, 2.7], [.4, -12.6, 3.1], [13.6, -1.2, 2.7]], FINDS = {
   inn: { bell: [-14.6, 1.1, -1.6, .5], bench: [1.6, .5, -13.6, .7], child: [14.6, .8, -2.2, .5], window: [-.92, .1, -7.05, .7], portrait: [-2.43, .1, -7.2, .6] },
-  square: { well: [0, .7, -2.3, .8], baker: [4.6, 1.2, -3.5, .5], granny: [-5.9, 1.1, -2.7, .5], clock: [.75, 1.6, -7.2, 1.2], pencil: [-5.27, 1.45, -5.36, .45] } };
+  square: { well: [0, .7, -2.3, .8], baker: [4.6, 1.2, -3.5, .5], granny: [-5.9, 1.1, -2.7, .5], child: [-4.9, .8, -2.95, .35], clock: [.75, 1.6, -7.2, 1.2], pencil: [-5.27, 1.45, -5.36, .45] } };
 // Where you can stand once the walls are down: the room and what is in it, the walls themselves, the bridges and the islands.
 const FLAT = [[-6, 6, -4.3, 5], [-10, -5.8, -4.4, 3], [5.8, 10, -4.4, 3], [-6.1, 6.1, -8.3, -4.2], [-11.5, -9.8, -2.4, 1.2], [9.8, 11.6, -2.6, .8], [-1.4, 2, -10.2, -8.2]], SOLID = [[-1.05, 1.05, -4.1, -2], [-4.9, -2.5, -4.9, -3.6], [3, 6.4, -3.9, -3], [5.2, 6.2, -2.4, -.5]];
 export const WIDE = { x: 16, z0: -15.5, z1: 5, ok: (x, z) => !SOLID.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) && (FLAT.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d) || ISLES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * .86)) };

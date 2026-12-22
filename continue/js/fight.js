@@ -9,12 +9,22 @@ export const heading = yaw => [Math.sin(yaw), Math.cos(yaw)];           // yaw 0
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LEFT = -Math.PI / 2;
 
-export const ORDERS = {
-  odile: [{ id: 'slash', name: 'Slash', note: 'Steps in and cuts wide. 2 damage.' }, { id: 'guard', name: 'Guard', note: 'Bounces back whatever hits her front.' }],
-  bram: [{ id: 'spark', name: 'Spark', note: 'A slow bolt, straight ahead. 2 damage.' }, { id: 'mend', name: 'Mend', note: 'Heals 2 to friends inside the ring.' }],
-  wick: [{ id: 'knife', name: 'Knife', note: 'A quick throw, straight ahead. 1 damage.' }, { id: 'dash', name: 'Dash', note: 'Runs through and cuts whoever is passed.' }],
+export const TOLL = 2, HUSH = { r: 1.5, at: 1.7, k: .2 }, PULL = 2.6, LAG = .7; // how far the bell reaches; the slow bubble; the magnet; how late yesterday's cloak is
+const ORDER = {
+  slash: ['Slash', 'Steps in and cuts wide. 2 damage.'], guard: ['Guard', 'Bounces back whatever hits her front.'], toll: ['Toll', 'Rings, and shoves everything near her away.'],
+  spark: ['Spark', 'A slow bolt, straight ahead. 2 damage.'], mend: ['Mend', 'Heals 2 to friends inside the ring.'], hush: ['Hush', 'A bubble in front of him where all is slow.'],
+  knife: ['Knife', 'A quick throw, straight ahead. 1 damage.'], dash: ['Dash', 'Runs through and cuts whoever is passed.'], skip: ['Skip', 'A ball that bounces. 1 damage a hit.'],
 };
-const SHOT = { quill: { v: 4.6, dmg: 1, r: .1, y: 1.15 }, fire: { v: 2.4, dmg: 2, r: .24, y: 1.1 }, knife: { v: 7, dmg: 1, r: .08, y: 1.05 }, spark: { v: 5, dmg: 2, r: .16, y: 1.2 }, glint: { v: 3.4, dmg: 1, r: .14, y: 1.15 } };
+// Gear never adds a number. It changes what the lines do. A weapon brings its own two orders; armor changes what happens to whoever wears it.
+export const GEAR = {
+  sword: { who: 'odile', slot: 'weapon', name: 'Sword and shield', orders: ['slash', 'guard'] }, bell: { who: 'odile', slot: 'weapon', name: 'The Bell', orders: ['toll', 'guard'], note: 'Toll shoves enemies and shots away from her. 1 damage.' },
+  staff: { who: 'bram', slot: 'weapon', name: 'Lantern staff', orders: ['spark', 'mend'] }, minute: { who: 'bram', slot: 'weapon', name: 'The Minute Hand', orders: ['hush', 'spark'], note: 'Hush makes a bubble where shots and lunges crawl.' },
+  knives: { who: 'wick', slot: 'weapon', name: 'Knives', orders: ['knife', 'dash'] }, ball: { who: 'wick', slot: 'weapon', name: 'The Rubber Ball', orders: ['skip', 'dash'], note: 'Skip bounces off everything, and never hurts a friend.' },
+  magnet: { who: 'odile', slot: 'armor', name: 'Magnet Plate', note: 'Enemy shots near her bend towards her.' }, robe: { who: 'bram', slot: 'armor', name: 'Robe of Mirrors', note: 'Shots that hit his front bounce off.' }, cloak: { who: 'wick', slot: 'armor', name: 'Yesterday\'s Cloak', note: 'Move him, and the Wick from before acts too, a moment later.' },
+};
+export const PLAIN = { odile: { weapon: 'sword', armor: null }, bram: { weapon: 'staff', armor: null }, wick: { weapon: 'knives', armor: null } };
+export const kitOf = (gear, id) => GEAR[gear[id].weapon].orders.map(o => ({ id: o, name: ORDER[o][0], note: ORDER[o][1] }));
+const SHOT = { quill: { v: 4.6, dmg: 1, r: .1, y: 1.15 }, fire: { v: 2.4, dmg: 2, r: .24, y: 1.1 }, knife: { v: 7, dmg: 1, r: .08, y: 1.05 }, spark: { v: 5, dmg: 2, r: .16, y: 1.2 }, glint: { v: 3.4, dmg: 1, r: .14, y: 1.15 }, ball: { v: 6, dmg: 1, r: .13, y: 1.0, hops: 7 } };
 const THROWS = { quill: 'quill', tallow: 'fire', glass: 'glint' };
 export const shotInfo = SHOT;
 
@@ -35,8 +45,9 @@ const SHIFT = [[0, 0], [.2, -.25], [-.1, .3], [.3, .1], [-.2, -.2]];    // nobod
 
 export class Fight {
   // free: heroes who trust you. Moving them never costs a touch.
-  constructor(set = 'square', free = []) {
-    this.set = SETS[set]; this.free = new Set(free); this.rock = this.set.rock; this.n = 0; this.bodies = []; this.shots = []; this.orders = { odile: 'slash', bram: 'spark', wick: 'knife' };
+  constructor(set = 'square', free = [], gear = PLAIN) {
+    this.gear = gear; this.kit = Object.fromEntries(Object.keys(PLAIN).map(id => [id, kitOf(gear, id)]));
+    this.set = SETS[set]; this.free = new Set(free); this.rock = this.set.rock; this.n = 0; this.bodies = []; this.shots = []; this.orders = Object.fromEntries(Object.entries(this.kit).map(([id, k]) => [id, k[0].id]));
     for (const [id, o] of Object.entries(this.set.hero)) this.bodies.push({ id, side: 'hero', hp: o.max, max: o.max, r: o.r, x: o.x, z: o.z, yaw: LEFT });
     for (const [id, o] of Object.entries(this.set.prop)) this.bodies.push({ id, side: 'prop', hp: 1, max: 1, ...o });
     this.arrive(); this.setUp();
@@ -66,7 +77,7 @@ export class Fight {
   }
   target(want) { const up = this.bodies.filter(b => b.side === 'hero' && b.hp > 0); return up.find(b => b.id === want) || up[0]; }
   things() { return [...this.bodies.filter(b => b.hp > 0), ...this.shots]; }
-  order(id, o) { const b = this.get(id); if (b.hp <= 0) return; this.orders[id] = b.act = o || ORDERS[id][(ORDERS[id].findIndex(q => q.id === b.act) + 1) % ORDERS[id].length].id; this.look(); }
+  order(id, o) { const b = this.get(id); if (b.hp <= 0) return; this.orders[id] = b.act = o || this.kit[id][(this.kit[id].findIndex(q => q.id === b.act) + 1) % 2].id; this.look(); }
   // Counts the different things you have changed. Putting something back where it was gives the touch back.
   used() { let n = 0; for (const id of this.touched.keys()) if (!this.free.has(id)) n++; return n; }
   can(t) { return t.hp !== 0 && (this.touched.has(t.id) || this.free.has(t.id) || this.used() < TOUCHES); }
@@ -88,27 +99,37 @@ export class Fight {
 
 export function simulate(F) {
   const B = F.bodies.map(b => ({ ...b, y: 0, t0: 0 })), S = F.shots.map(s => ({ ...s, v: SHOT[s.kind].v, dmg: SHOT[s.kind].dmg, t0: -9 })), all = {}, events = []; let t = 0;
-  const live = b => b.hp > 0, near = b => live(b) && !(b.act === 'slam' && b.y > .9), say = (type, o) => events.push({ t, type, ...o });
-  const fire = (kind, b) => { const o = SHOT[kind], [x, z] = heading(b.yaw); S.push({ id: kind + 'Shot', shot: true, kind, side: 'hero', owner: b.id, x: b.x + x * (b.r + .1), z: b.z + z * (b.r + .1), y: o.y, yaw: b.yaw, r: o.r, v: o.v, dmg: o.dmg, t0: t }); say('throw', { who: b.id, kind }); };
+  const worn = id => F.gear[id].armor, odile = B.find(b => b.id === 'odile'), bram = B.find(b => b.id === 'bram'), wick = B.find(b => b.id === 'wick');
+  // Yesterday's cloak: if Wick was moved this turn, the Wick who was not is still standing there.
+  if (worn('wick') === 'cloak' && wick.hp > 0 && wick.base && F.touched.has('wick')) B.push({ ...wick, id: 'echo', side: 'echo', ...wick.base, lag: LAG });
+  const hush = bram.hp > 0 && bram.act === 'hush' ? (([x, z]) => ({ x: bram.x + x * HUSH.at, z: bram.z + z * HUSH.at }))(heading(bram.yaw)) : null, slow = (x, z) => hush && t > .15 && Math.hypot(x - hush.x, z - hush.z) < HUSH.r ? HUSH.k : 1;
+  const live = b => b.hp > 0, near = b => live(b) && b.side !== 'echo' && !(b.act === 'slam' && b.y > .9), say = (type, o) => events.push({ t, type, ...o });
+  const fire = (kind, b) => { const o = SHOT[kind], [x, z] = heading(b.yaw); S.push({ id: (b.lag ? 'echo_' : '') + kind + 'Shot', shot: true, kind, side: 'hero', hops: o.hops, owner: b.id, x: b.x + x * (b.r + .1), z: b.z + z * (b.r + .1), y: o.y, yaw: b.yaw, r: o.r, v: o.v, dmg: o.dmg, t0: t }); say('throw', { who: b.id, kind }); };
   // A looking glass takes nothing from the front. Shots come back out of it.
   const mirror = (b, d) => b.id === 'glass' && live(b) && (f => d[0] * f[0] + d[1] * f[1] < -.5)(heading(b.yaw));
   // d is the way the blow is travelling.
   const hurt = (b, dmg, d, src, kind) => { const f = heading(b.yaw), back = b.side === 'foe' && b.id !== 'hand' && d[0] * f[0] + d[1] * f[1] > .35; if (b.side === 'prop') { say('thud', { who: b.id, x: b.x, z: b.z, kind }); return; } if (mirror(b, d)) { say('block', { who: b.id, x: b.x, z: b.z }); return; } const n = Math.min(b.hp, dmg * (back ? 2 : 1)); b.hp -= n; say('hit', { who: b.id, dmg: n, back, src, kind, x: b.x, z: b.z, d }); if (b.hp <= 0) say('fall', { who: b.id, x: b.x, z: b.z }); };
-  const track = (o, i) => { const a = all[o.id] ||= { from: i, p: [] }; a.p.push([o.x, o.y || 0, o.z, o.yaw]); };
-  const guards = (b, d) => (b.act === 'guard' && live(b) || mirror(b, d)) && (f => d[0] * f[0] + d[1] * f[1] < -.2)(heading(b.yaw));
+  const track = (o, i) => { const a = all[o.id] ||= { from: i, p: [], kind: o.kind, foe: o.side === 'foe' }; a.p.push([o.x, o.y || 0, o.z, o.yaw]); };
+  const guards = (b, d, shot) => (b.act === 'guard' && live(b) || shot && b.id === 'bram' && live(b) && worn('bram') === 'robe' || mirror(b, d)) && (f => d[0] * f[0] + d[1] * f[1] < -.2)(heading(b.yaw));
   const blocked = (b, x, z) => B.find(o => o !== b && near(o) && Math.hypot(o.x - x, o.z - z) < (o.r + b.r) * .92 && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - b.x, o.z - b.z));
   const W = F.rock, inWell = (x, z, r) => Math.hypot(x - W.x, z - W.z) < W.r + r;
   for (let i = 0; i <= STEPS; i++) {
-    t = i / HZ; const at = q => Math.abs(t - q) < .5 / HZ, dt = 1 / HZ;
+    t = i / HZ; const dt = 1 / HZ;
     for (const b of B) {
+      const T = t - (b.lag || 0), at = q => Math.abs(T - q) < .5 / HZ;
+      if (b.push && t < b.push.end) { const x = b.x + b.push.x * dt, z = b.z + b.push.z * dt; if (!blocked(b, x, z) && !inWell(x, z, b.r)) { b.x = clamp(x, -F.set.floor.x, F.set.floor.x); b.z = clamp(z, F.set.floor.z0, F.set.floor.z1); } }
       const f = heading(b.yaw); if (!live(b)) { track(b, i); continue; }
-      if (b.act === 'slash') { if (t > .2 && t <= .6) { const x = b.x + f[0] * 3.2 * dt, z = b.z + f[1] * 3.2 * dt; if (!blocked(b, x, z) && !inWell(x, z, b.r)) { b.x = x; b.z = z; } }
+      if (b.act === 'slash') { if (T > .2 && T <= .6) { const x = b.x + f[0] * 3.2 * dt, z = b.z + f[1] * 3.2 * dt; if (!blocked(b, x, z) && !inWell(x, z, b.r)) { b.x = x; b.z = z; } }
         if (at(.75)) { say('swing', { who: b.id }); for (const o of B) if (o.side === 'foe' && near(o)) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d < 1.35 + o.r && (dx * f[0] + dz * f[1]) / d > .45) hurt(o, 2, [dx / d, dz / d], b.id, 'slash'); } } }
-      else if (b.act === 'knife' && at(.3)) fire('knife', b); else if (b.act === 'spark' && at(.5)) fire('spark', b);
+      else if (b.act === 'toll' && at(.9)) {
+        say('toll', { who: b.id, x: b.x, z: b.z }); for (const o of B) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) || .01; if (o === b || o.side === 'hero' || !near(o) || d > TOLL + o.r) continue; if (o.id !== 'hand') { o.push = { x: dx / d * 4, z: dz / d * 4, end: t + .3 }; if (o.act === 'lunge') o.run = 0; } if (o.side === 'foe') hurt(o, 1, [dx / d, dz / d], b.id, 'toll'); }
+        for (const s of S) { const dx = s.x - b.x, dz = s.z - b.z; if (!s.gone && Math.hypot(dx, dz) < TOLL) { s.yaw = Math.atan2(dx, dz); s.skip = b.id; s.owner = b.id; } }
+      }
+      else if (b.act === 'knife' && at(.3)) fire('knife', b); else if (b.act === 'skip' && at(.35)) fire('ball', b); else if (b.act === 'hush' && at(.15)) say('hush', { who: b.id, ...hush }); else if (b.act === 'spark' && at(.5)) fire('spark', b);
       else if (b.act === 'mend' && at(1.1)) { say('mend', { who: b.id, x: b.x, z: b.z }); for (const o of B) if (o.side === 'hero' && o.hp < o.max && Math.hypot(o.x - b.x, o.z - b.z) < MEND) { const n = Math.min(2, o.max - o.hp); o.hp += n; say('heal', { who: o.id, dmg: n, x: o.x, z: o.z }); } }
-      else if (b.act === 'dash' && t > .2 && t <= .8) { b.cut ||= new Set(); const x = b.x + f[0] * 7 * dt, z = b.z + f[1] * 7 * dt; if (!inWell(x, z, b.r) && Math.abs(x) < 6 && z > -4 && z < 4) { b.x = x; b.z = z; } for (const o of B) if (o.side === 'foe' && near(o) && !b.cut.has(o.id) && Math.hypot(o.x - b.x, o.z - b.z) < o.r + b.r + .12) { b.cut.add(o.id); hurt(o, 1, f, b.id, 'dash'); } }
+      else if (b.act === 'dash' && T > .2 && T <= .8) { b.cut ||= new Set(); const x = b.x + f[0] * 7 * dt, z = b.z + f[1] * 7 * dt; if (!inWell(x, z, b.r) && Math.abs(x) < 6 && z > -4 && z < 4) { b.x = x; b.z = z; } for (const o of B) if (o.side === 'foe' && near(o) && !b.cut.has(o.id) && Math.hypot(o.x - b.x, o.z - b.z) < o.r + b.r + .12) { b.cut.add(o.id); hurt(o, 1, f, b.id, 'dash'); } }
       else if (b.act === 'lunge' && b.run > 0) {
-        const s = 4.2 * dt; b.x += f[0] * s; b.z += f[1] * s; b.run -= s; const k = clamp((b.leap - b.run) / b.leap, 0, 1); b.y = Math.max(0, Math.sin(k * Math.PI)) * .75;
+        const s = 4.2 * dt * slow(b.x, b.z); b.x += f[0] * s; b.z += f[1] * s; b.run -= s; const k = clamp((b.leap - b.run) / b.leap, 0, 1); b.y = Math.max(0, Math.sin(k * Math.PI)) * .75;
         const o = B.find(o => o !== b && near(o) && Math.hypot(o.x - b.x, o.z - b.z) < o.r + b.r - .08); if (o) { const d = heading(b.yaw); if (guards(o, d)) { say('block', { who: o.id, x: o.x, z: o.z }); hurt(b, 1, [-d[0], -d[1]], o.id, 'guard'); } else hurt(o, 3, d, b.id, 'bite'); b.run = 0; }
         else if (inWell(b.x, b.z, b.r - .1)) { b.run = 0; hurt(b, 1, [-f[0], -f[1]], 'well', 'crash'); } if (b.run <= 0) b.landed = t;
       } else if (b.act === 'slam') {
@@ -118,12 +139,18 @@ export function simulate(F) {
       track(b, i);
     }
     for (const s of S) {
-      if (s.gone) continue; const d = heading(s.yaw); s.x += d[0] * s.v * dt; s.z += d[1] * s.v * dt; track(s, i);
+      if (s.gone) continue;
+      if (s.side === 'foe' && worn('odile') === 'magnet' && live(odile) && s.skip !== 'odile') { const dx = odile.x - s.x, dz = odile.z - s.z; if (Math.hypot(dx, dz) < PULL) s.yaw += clamp(wrap(Math.atan2(dx, dz) - s.yaw), -2.4 * dt, 2.4 * dt); }
+      const d = heading(s.yaw), v = s.v * dt * slow(s.x, s.z); s.x += d[0] * v; s.z += d[1] * v; track(s, i);
+      // The ball: off people, off walls, off everything. Wick catches it if it comes home.
+      const hop = (nx, nz) => { const k = 2 * (d[0] * nx + d[1] * nz); if (k < 0) s.yaw = Math.atan2(d[0] - k * nx, d[1] - k * nz); if (--s.hops < 0) s.gone = true; else say('hop', { x: s.x, z: s.z }); };
+      if (s.kind === 'ball') { const L = F.set.floor, w = Math.abs(s.x) > L.x + .5 ? [-Math.sign(s.x), 0] : s.z < L.z0 - .5 ? [0, 1] : s.z > L.z1 + .5 ? [0, -1] : null; if (w && d[0] * w[0] + d[1] * w[1] < 0) { hop(...w); continue; } }
       const o = B.find(b => near(b) && !(s.owner === b.id && t - s.t0 < .4) && s.skip !== b.id && Math.hypot(b.x - s.x, b.z - s.z) < b.r + s.r && (b.x - s.x) * d[0] + (b.z - s.z) * d[1] > -.1);
-      if (o) { if (guards(o, d)) { const f = heading(o.yaw), k = 2 * (d[0] * f[0] + d[1] * f[1]), x = d[0] - k * f[0], z = d[1] - k * f[1]; s.yaw = Math.atan2(x, z); s.skip = o.id; s.owner = o.id; say('bounce', { who: o.id, x: s.x, z: s.z, y: s.y }); } else { s.gone = true; hurt(o, s.dmg, d, s.owner, s.kind); if (o.act === 'lunge' && o.run > 0) { o.run = 0; o.landed = t; } } }
-      else if (!W.low && inWell(s.x, s.z, s.r)) { s.gone = true; say('thud', { x: s.x, z: s.z, kind: s.kind }); }
+      if (o && s.kind === 'ball') { const n = Math.hypot(s.x - o.x, s.z - o.z) || .01, nx = (s.x - o.x) / n, nz = (s.z - o.z) / n; if (o.id === 'wick') { s.gone = true; say('catch', { who: 'wick', x: s.x, z: s.z }); continue; } if (o.side === 'foe') hurt(o, s.dmg, d, s.owner, 'ball'); s.skip = o.id; hop(nx, nz); continue; }
+      if (o) { if (guards(o, d, true)) { const f = heading(o.yaw), k = 2 * (d[0] * f[0] + d[1] * f[1]), x = d[0] - k * f[0], z = d[1] - k * f[1]; s.yaw = Math.atan2(x, z); s.skip = o.id; s.owner = o.id; say('bounce', { who: o.id, x: s.x, z: s.z, y: s.y }); } else { s.gone = true; hurt(o, s.dmg, d, s.owner, s.kind); if (o.act === 'lunge' && o.run > 0) { o.run = 0; o.landed = t; } } }
+      else if (!W.low && inWell(s.x, s.z, s.r)) { if (s.kind === 'ball') { const n = Math.hypot(s.x - W.x, s.z - W.z) || .01; hop((s.x - W.x) / n, (s.z - W.z) / n); continue; } s.gone = true; say('thud', { x: s.x, z: s.z, kind: s.kind }); }
       else { const q = S.find(q => q !== s && !q.gone && Math.hypot(q.x - s.x, q.z - s.z) < q.r + s.r + .06); if (q) { s.gone = q.gone = true; say('clash', { x: s.x, z: s.z, y: s.y }); } }
     }
   }
-  const end = {}; for (const b of B) end[b.id] = { x: b.x, y: b.y, z: b.z, yaw: b.yaw, hp: b.hp }; return { tracks: all, events, end };
+  const end = {}; for (const b of B) end[b.id] = { x: b.x, y: b.y, z: b.z, yaw: b.yaw, hp: b.hp }; return { tracks: all, events, end, hush };
 }
