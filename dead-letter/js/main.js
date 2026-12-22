@@ -4,7 +4,8 @@ import { Renderer } from './render.js';
 import { paintAll } from './tex.js';
 import './tex-above.js';
 import './tex-late.js';
-import { paintSky, paintEvening, paintRainy } from './sky.js';
+import './tex-under.js';
+import { paintSky, paintEvening, paintRainy, paintUnder } from './sky.js';
 import { Game, K } from './game.js';
 import { GRIP } from './hands.js';
 import { Input } from './input.js';
@@ -14,7 +15,7 @@ const TILT = quat.axis(1, 0, 0, -.35), FOV = 52;
 
 export async function boot(host) {
   const R = new Renderer(host.canvas), gl = R.gl, snd = new Sound(), G = new Game(R, snd), input = new Input(host.canvas), q = new URLSearchParams(location.search), hold = q.has('hold'); let S = null, ref = null, base = null, last = 0, loop = 0, alive = true, rate = 0, low = 0, slow = 0, calm = 0;
-  const pause = () => new Promise(r => setTimeout(r, 15)); host.say('MIXING PAINT'); await pause(); const tex = paintAll(); R.clean(); host.say('PAINTING THE SKY'); await pause(); R.textures(tex, [paintSky(), paintEvening(), paintRainy()]); host.say('MAKING THE BED'); await pause(); G.leave = host.home ? () => { stop(); host.home(); } : null; G.build(); if (q.has('street')) G.best = G.best.map((b, i) => i < Math.max(1, +q.get('world')) ? G.worlds[i].places.length - 1 : b);
+  const pause = () => new Promise(r => setTimeout(r, 15)); host.say('MIXING PAINT'); await pause(); const tex = paintAll(); R.clean(); host.say('PAINTING THE SKY'); await pause(); R.textures(tex, [paintSky(), paintEvening(), paintRainy(), paintUnder()]); host.say('MAKING THE BED'); await pause(); G.leave = host.home ? () => { stop(); host.home(); } : null; G.build(); if (q.has('street')) G.best = G.best.map((b, i) => i < Math.max(1, +q.get('world')) ? G.worlds[i].places.length - 1 : b);
   // The trigger that picked this channel may still be held down, so nothing counts for a moment.
   const read = (dt, src) => { const o = input.read(dt, src); if (performance.now() < calm) { o.jump = o.ok = o.pause = o.menuX = o.menuY = o.click = 0; for (const h of o.hands) if (h) h.edge = false; } return o; };
   const dens = () => [1, 1.5, 2][G.opt.pix], step = t => { const d = last ? (t - last) / 1000 : 1 / 72; last = t; return clamp(d, .001, .05); };
@@ -47,16 +48,16 @@ export async function boot(host) {
   // --- on a screen --------------------------------------------------------------------------
   let cam = null, look = null, opening = false; const persp = m4.create();
   function flatView(dt) { // the chair slides along a little so Pim is never off the edge
-    const s = G.s, p = G.pim.p, e = s.def.eye, menu = G.state !== 'play', drift = menu ? Math.sin(G.time * .12) * 2.5 : 0, room = G.wi === 2, goal = [p[0] * (room ? .42 : .62) + input.lean * 6 + drift, e[1] - .3 + Math.max(0, p[1] - 1) * .55, e[2] + (room ? 4.4 : 1.6)], at = [p[0] * (room ? .5 : .86) + drift * .3, lerp(2.0, p[1] + 2.1, .8) + (G.wi === 1 && G.end === 3 ? 7 * smooth(30, 35, G.et) : 0), Math.min(p[2], 1) * .6]; if (!cam || G.camP === null) { cam = goal; look = at; G.camP = goal; }
+    const s = G.s, p = G.pim.p, e = s.def.eye, menu = G.state !== 'play', drift = menu ? Math.sin(G.time * .12) * 2.5 : 0, room = G.wi > 1, goal = [p[0] * (room ? .42 : .62) + input.lean * 6 + drift, e[1] - .3 + Math.max(0, p[1] - 1) * .55, e[2] + (room ? 4.4 : 1.6)], at = [p[0] * (room ? .5 : .86) + drift * .3, lerp(2.0, p[1] + 2.1, .8) + (G.wi === 1 && G.end === 3 ? 7 * smooth(30, 35, G.et) : 0), Math.min(p[2], 1) * .6]; if (!cam || G.camP === null) { cam = goal; look = at; G.camP = goal; }
     const k = 1 - Math.exp(-dt * 3.2); cam = cam.map((v, i) => v + (goal[i] - v) * k); look = look.map((v, i) => v + (at[i] - v) * k); G.head = [e[0] + input.lean * 6, e[1], e[2]]; G.headF = quat.rot(quat.look(look.map((v, i) => v - cam[i]), [0, 1, 0]), [0, 0, -1]); const qv = quat.look(look.map((v, i) => v - cam[i]), [0, 1, 0]), tn = Math.tan(FOV / 114.5916); m4.persp(persp, FOV / 57.2958, 4 / 3, .4, 1600);
     G.camQ = qv; const fw = quat.rot(qv, [0, 0, -1]), u = quat.rot(qv, [0, 1, 0]), at2 = (d, y) => cam.map((v, i) => v + fw[i] * d + u[i] * y); G.mid = at2(9, 0); G.midW = 9 * tn * 2 * 4 / 3 * .72; G.low = at2(9, -9 * tn * .74); G.lowW = 9 * tn * 2 * 4 / 3 * .62; return { qv, tn, fw };
   }
   let view = { qv: [0, 0, 0, 1], tn: .42, fw: [0, 0, -1] };
   const rayAt = P => { const c = host.canvas, a = (c.clientWidth || 1) / (c.clientHeight || 1), A = 4 / 3, x = P.x * (a > A ? a / A : 1) * 1.02, y = P.y * (a > A ? 1 : A / a) * 1.02; return { o: [...cam], d: (d => { const l = Math.hypot(...d); return d.map(v => v / l); })(quat.rot(view.qv, [x * view.tn * A, y * view.tn, -1])) }; };
   const hit = (ray, p, n) => { const den = ray.d.reduce((a, v, i) => a + v * n[i], 0), t = p.reduce((a, v, i) => a + (v - ray.o[i]) * n[i], 0) / (den || 1e-6); return ray.o.map((v, i) => v + ray.d[i] * clamp(t, 1, 40)); };
-  input.wants = e => { if (!cam || G.state !== 'play') return true; const r = host.canvas.getBoundingClientRect(), ray = rayAt({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }); return !!G.seek({ flat: true, ray, p: ray.o }); };
+  input.wants = e => { if (!cam || G.state !== 'play') return true; const r = host.canvas.getBoundingClientRect(), ray = rayAt({ x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2 }); if (G.wi === 3 && e.clientY < r.top + r.height * .55) return true; return !!G.seek({ flat: true, ray, p: ray.o }); };
   function flatTick(dt) {
-    view = flatView(dt); const o = read(dt, null); o.dev = input.device; G.xr = false; G.point = null; if (o.ptr && (input.device !== 'touch' || o.ptr.on || G.state !== 'play') && (o.ptr.x || o.ptr.y)) { const ray = rayAt(o.ptr), h = G.hands[1]; G.point = ray; const g = h.held?.g, n = g && g.kind === 'slide' && Math.abs(g.at()[2] - 0) < 9 && G.n === 1 && !G.wi ? [0, -.75, -.66] : ['dial', 'sheep', 'lamp', 'toy'].includes(g?.kind) ? [0, 0, -1] : view.fw, p = hit(ray, h.held ? h.anchor : h.aim ? h.aim.at : [G.pim.p[0], G.pim.p[1] + .6, G.wi === 2 ? 2.4 : G.pim.p[2] + 1], n); if (g?.awake) p.splice(0, 3, ...g.at().map((v, i) => v + (i === 2 ? .5 : 0))); o.hands[1] = { flat: true, p, q: quat.mul(view.qv, TILT), ray, grip: o.ptr.on, edge: input.hit('grab', o.ptr.on), raw: p }; }
+    view = flatView(dt); const o = read(dt, null); o.dev = input.device; G.xr = false; G.point = null; if (o.ptr && (input.device !== 'touch' || o.ptr.on || G.state !== 'play') && (o.ptr.x || o.ptr.y)) { const ray = rayAt(o.ptr), h = G.hands[1]; G.point = ray; const g = h.held?.g, n = g && g.kind === 'slide' && Math.abs(g.at()[2] - 0) < 9 && G.n === 1 && !G.wi ? [0, -.75, -.66] : ['dial', 'sheep', 'lamp', 'toy'].includes(g?.kind) ? [0, 0, -1] : view.fw, p = hit(ray, h.held ? h.anchor : h.aim ? h.aim.at : [G.pim.p[0], G.pim.p[1] + .6, G.wi > 1 ? 2.4 : G.pim.p[2] + 1], n); if (g?.awake) p.splice(0, 3, ...g.at().map((v, i) => v + (i === 2 ? .5 : 0))); o.hands[1] = { flat: true, p, q: quat.mul(view.qv, TILT), ray, grip: o.ptr.on, edge: input.hit('grab', o.ptr.on), raw: p }; }
     G.tick(dt, o); if (host.buttons) host.buttons(G, input);
   }
   function flatDraw(dt) {
@@ -69,12 +70,12 @@ export async function boot(host) {
     if (S) return S.end(); if (opening) return; opening = true; let s = null; try { if (!navigator.xr) throw Error(await check()); const asked = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }); snd.start(); host.tell?.('Starting VR. If the headset asks for permission, choose Allow.'); s = await asked; host.session = s; await join(s); host.tell?.(''); }
     catch (e) { console.error(e); if (s) await s.end().catch(() => {}); host.tell?.(navigator.xr ? why(e, !!s) : e.message); } finally { opening = false; }
   }
-  const wake = () => { snd.start(); snd.play(G.end >= (G.wi === 2 ? 2 : 3) ? ['letter', 'hush', 'home'][G.wi] : G.W.song); }, hide = () => { last = 0; if (!S) snd.hush(document.hidden); };
+  const wake = () => { snd.start(); snd.play(G.end >= (G.wi > 1 ? 2 : 3) ? ['letter', 'hush', 'home', 'kept'][G.wi] : G.W.song); }, hide = () => { last = 0; if (!S) snd.hush(document.hidden); };
   function listen(on) { const f = on ? 'addEventListener' : 'removeEventListener'; window[f]('pointerdown', wake); window[f]('keydown', wake); document[f]('visibilitychange', hide); }
   function stop() { alive = false; cancelAnimationFrame(loop); listen(false); input.clear(); input.enabled = false; if (S) { S.removeEventListener('visibilitychange', seen); S.removeEventListener('end', ended); S = null; } snd.stop(); host.root.replaceChildren?.(); }
   async function run() { await host.take?.(); alive = true; R.clean(); input.clear(); input.enabled = true; calm = performance.now() + 400; last = 0; cam = null; listen(true); host.dress?.({ G, enter, input }); if (host.session) await join(host.session); else if (!hold) loop = requestAnimationFrame(flat); if (host.session || host.home) wake(); }
   input.enabled = false; await run();
-  const api = window.DL = { G, R, enter, input, flatTick, flatDraw, view: d => { view = flatView(d); }, resume: async () => { G.toMain(); await run(); } }; if (q.has('street')) G.play(clamp(+q.get('street') || 0, 0, 6), clamp((+q.get('world') || 1) - 1, 0, 2)); return api;
+  const api = window.DL = { G, R, enter, input, flatTick, flatDraw, view: d => { view = flatView(d); }, resume: async () => { G.toMain(); await run(); } }; if (q.has('street')) G.play(clamp(+q.get('street') || 0, 0, 6), clamp((+q.get('world') || 1) - 1, 0, 3)); return api;
 }
 
 // The few real buttons a flat page needs.

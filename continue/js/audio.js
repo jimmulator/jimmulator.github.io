@@ -3,14 +3,14 @@ import { clamp, rng, TAU } from './math.js';
 const SR = 22050, sin = Math.sin, PHRASE = 24 / 7;                         // a phrase is two bars at 140 beats a minute: one turn of the fight
 // The chord each phrase of the battle song lands on. It hangs in the air for as long as time is stopped.
 const HOLD = [[38, 57, 62, 64, 66, 69], [47, 59, 62, 66, 69], [43, 59, 62, 67, 71], [35, 57, 59, 63, 66], [40, 55, 59, 62, 66], [40, 56, 59, 64, 71], [36, 59, 62, 64, 67], [35, 57, 60, 63, 66]], END = [40, 56, 59, 64, 68, 71];
-const VOICE = { odile: [178, .5, 1], bram: [104, .25, .8], wick: [318, .5, 1.25] };
+const VOICE = { odile: [178, .5, 1], bram: [104, .25, .8], wick: [318, .5, 1.25], keeper: [138, .5, .7] };
 export class Sound {
   constructor() { this.songs = {}; this.want = null; }
   start() {
     if (this.cx) { if (this.cx.state !== 'running') this.cx.resume().catch(() => {}); return; } const cx = this.cx = new (window.AudioContext || window.webkitAudioContext)(); cx.resume().catch(() => {});
     const c = cx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; this.out = cx.createGain(); this.out.connect(c).connect(cx.destination); this.mus = cx.createGain(); this.mus.gain.value = .62; this.mus.connect(this.out);
     const sr = cx.sampleRate, ir = cx.createBuffer(2, sr * 1.3 | 0, sr), R = rng(8); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.exp(-i / sr * 4.5); } this.verb = cx.createConvolver(); this.verb.buffer = ir; const w = cx.createGain(); w.gain.value = .22; this.verb.connect(w).connect(this.out);
-    this.sfx = this.make(); for (const n of ['fight', 'town']) this.fetch(n).then(() => { const f = this.want; if (f && f.name === n && this.cx === cx) f.go(); }).catch(e => console.warn('music', n, e));
+    this.sfx = this.make(); for (const n of ['fight', 'town', 'inn']) this.fetch(n).then(() => { const f = this.want; if (f && f.name === n && this.cx === cx) f.go(); }).catch(e => console.warn('music', n, e));
   }
   async fetch(n) { const r = await fetch(new URL(`../music/${n}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); this.songs[n] = await this.cx.decodeAudioData(await r.arrayBuffer()); }
   stop() { this.cx?.close().catch(() => {}); this.cx = null; this.songs = {}; this.now = this.pad = this.want = null; }
@@ -18,6 +18,9 @@ export class Sound {
   quiet(sec = .08) { const k = this.now; if (k && this.cx) { k.g.gain.setTargetAtTime(0, this.cx.currentTime, sec); k.s.stop(this.cx.currentTime + sec * 6); } this.now = null; }
   play(name, from, len, loop, vol = 1) { const cx = this.cx, b = this.songs[name]; if (!cx || !b) return; this.quiet(loop ? .5 : .02); const s = cx.createBufferSource(), g = cx.createGain(); s.buffer = b; s.connect(g).connect(this.mus); g.gain.value = vol; if (loop) { s.loop = true; s.loopStart = .5; s.loopEnd = .5 + loop; } s.start(cx.currentTime + .01, from, loop ? undefined : len); this.now = { s, g }; }
   town() { this.want = { name: 'town', go: () => this.play('town', .5, 0, 60) }; this.letGo(); this.want.go(); }
+  inn() { if (this.want?.name === 'inn' && this.now) return; this.want = { name: 'inn', go: () => { this.play('inn', .5, 0, 81); this.at = this.cx && this.songs.inn ? this.cx.currentTime : null; } }; this.letGo(); this.want.go(); }
+  // The one bar of the inn's song that never loaded, 0 to 1 while it plays.
+  wrong() { if (this.want?.name !== 'inn' || !this.cx || !this.now || this.at == null) return 0; const t = (this.cx.currentTime - this.at) % 81; return t > 67.5 && t < 69.75 ? (t - 67.5) / 2.25 : 0; }
   // Turn n of the fight: its phrase, then nothing but the chord it ended on.
   turn(n, late = 0) { this.want = null; this.letGo(); this.play('fight', .5 + n % 8 * PHRASE + late, PHRASE - late); }
   hold(n) { this.want = null; this.chord(HOLD[n % 8], .055); }
@@ -32,7 +35,7 @@ export class Sound {
       freeze: B(1.5, (t, R) => sin(TAU * (90 * t - 24 * t * t)) * e(t, 3) * .8 + bell(t, 1864, 5) * .2 + W(R) * e(t, 40) * .4), thaw: B(.5, (t, R) => lp(W(R), .1 + t * .8) * Math.min(1, t * 5) * (1 - t * 2) * 1.2 + sw(80 + t * 500) * t * .7),
       shoot: B(.25, (t, R) => (W(R) - lp(W(R), .4)) * e(t, 16) * .5 + sw(700 - t * 1600) * e(t, 22) * .3), fire: B(.8, (t, R) => lp(W(R), .16) * sin(Math.PI * Math.min(1, t / .8)) * 1.6), throw: B(.22, (t, R) => (W(R) - lp(W(R), .25)) * sin(Math.PI * t / .22) * .5), spark: B(.6, (t, R) => sw(900 + 500 * sin(t * 60), .3) * e(t, 6) * .3 + bell(t, 1318, 7) * .3), swing: B(.3, (t, R) => lp(W(R), .1 + t * 1.6) * sin(Math.PI * t / .3) * 1.1),
       hit: B(.35, (t, R) => lp(W(R), .35) * e(t, 15) * 1.2 + sin(TAU * (150 * t - 140 * t * t)) * e(t, 11) * .8), back2: B(.7, (t, R) => lp(W(R), .5) * e(t, 14) + sin(TAU * (190 * t - 120 * t * t)) * e(t, 7) * .7 + bell(t, 1568, 6) * .3), ow: B(.4, (t, R) => sw(330 - t * 420, .4) * e(t, 7) * .4 + lp(W(R), .2) * e(t, 18)), bounce: B(.6, (t, R) => bell(t, 1046, 6) * .5 + bell(t, 1575, 8) * .3 + W(R) * e(t, 70) * .5), thud: B(.25, (t, R) => lp(W(R), .12) * e(t, 20) * 2),
-      heal: B(1.2, t => [659, 831, 988, 1319].reduce((s, f, i) => t > i * .09 ? s + bell(t - i * .09, f, 4) * .2 : s, 0)), fall: B(1.1, (t, R) => lp(W(R), .3) * e(t, 5) * (.5 + .5 * sin(t * 90)) + (t > .5 ? lp(W(R), .1) * e(t - .5, 12) * 2 : 0)), land: B(.3, (t, R) => sin(TAU * (70 * t - 50 * t * t)) * e(t, 12) + lp(W(R), .1) * e(t, 20)), roar: B(1.1, (t, R) => (sw(78 + 26 * sin(t * 21) - t * 20, .35) * .5 + lp(W(R), .25) * .9) * sin(Math.PI * Math.min(1, t / 1.1)) * .7), clash: B(.4, (t, R) => bell(t, 2093, 10) * .4 + W(R) * e(t, 40) * .5), count: B(.5, t => bell(t, 392, 7) * .7), step: B(.06, (t, R) => lp(W(R), .3) * e(t, 70)),
+      heal: B(1.2, t => [659, 831, 988, 1319].reduce((s, f, i) => t > i * .09 ? s + bell(t - i * .09, f, 4) * .2 : s, 0)), fall: B(1.1, (t, R) => lp(W(R), .3) * e(t, 5) * (.5 + .5 * sin(t * 90)) + (t > .5 ? lp(W(R), .1) * e(t - .5, 12) * 2 : 0)), land: B(.3, (t, R) => sin(TAU * (70 * t - 50 * t * t)) * e(t, 12) + lp(W(R), .1) * e(t, 20)), roar: B(1.1, (t, R) => (sw(78 + 26 * sin(t * 21) - t * 20, .35) * .5 + lp(W(R), .25) * .9) * sin(Math.PI * Math.min(1, t / 1.1)) * .7), clash: B(.4, (t, R) => bell(t, 2093, 10) * .4 + W(R) * e(t, 40) * .5), count: B(.5, t => bell(t, 392, 7) * .7), knock: B(1.3, (t, R) => [0, .38, .76].reduce((s, d) => t > d ? s + (sin(TAU * 96 * (t - d)) + lp(W(R), .2)) * e(t - d, 26) : s, 0) * .9), slam: B(1.3, (t, R) => sin(TAU * (62 * t - 18 * t * t)) * e(t, 4) * 1.1 + lp(W(R), .16) * e(t, 6) * 1.8), wall: B(1.6, (t, R) => t < .5 ? lp(W(R), .05 + t * .2) * t * 2.4 : lp(W(R), .22) * e(t - .5, 7) * 2 + sin(TAU * (88 * (t - .5) - 26 * (t - .5) ** 2)) * e(t - .5, 6)), bell: B(3.2, t => bell(t, 196, 1.1) * .6 + bell(t, 233, 1.5) * .3 + bell(t, 98, .9) * .5), step: B(.06, (t, R) => lp(W(R), .3) * e(t, 70)),
       ...Object.fromEntries(Object.entries(VOICE).map(([k, [f, d, v]]) => ['say_' + k, B(.075, t => { ph += f * (1 + .15 * sin(t * 80)) / SR; return (ph % 1 < d ? .5 : -.5) * sin(Math.PI * t / .075) * .5 * v; })])),
     };
   }
