@@ -15,13 +15,13 @@ A bounty goes like this. Clues come over the radio while you fly. Look at cars a
 | Hail, throw the line | A | E | A |
 | Use what you bought (hold, for the lullaby) | X | Q | X |
 | Outside view | B | V | Y |
-| Comfort: gentle, middle, bolted down | In the menu | B | - |
+| How the view banks: with the ship, a little, not at all | In the menu | B | - |
 | Menu (also: thumbsticks instead of stick and throttle) | Y | Esc | Start |
 | Sit here from now on | Press a thumbstick | - | - |
 
 Pay goes in the bank, and the counter (from the title or the pay slip) sells other ways to catch somebody: a pillow to throw under them, a ship made of light that they run from, a slow bubble, a lullaby. You carry one at a time. There are ship parts and paint too.
 
-GENTLE keeps the horizon level and closes the edges of the view in hard turns. BOLTED DOWN leans you with the ship.
+The view banks with the ship, so the cockpit stays still around you and the horizon tilts exactly as the dial shows. The menu can turn that down to a little, or keep the horizon level; the less it banks, the more the edges of the view close in hard turns.
 
 `js/ship.js` is the ship: jets that hold it still and wings that take over between 70 and 170 km/h, built on the aircraft in `js/flight.js`. There are three cities, listed in `js/cities.js`, which is what the rest of the game asks. `js/city.js` is Halcyon, the garden city. `js/mizzle.js` is Mizzle, where it has rained for eleven years, with its own traffic, thefts and weather; its pictures are in `js/tex-mizzle.js` and its music in `music/mizzle/`. `js/teeter.js` is Teeter, a city hanging from arms above the clouds, with `js/tex-teeter.js` and `music/teeter/`; its wires sound when you fly close. `STREET` at the top of `js/mizzle.js` is how wide its streets are, in metres, and the blocks, roads and escape route all move to fit. `js/cases.js` makes bounties and traffic from a number, so they never run out, and no other car ever fits all three clues. `js/gear.js` is everything money buys. `js/game.js` runs the job and `js/view.js`, `js/hud.js` and `js/tex.js` draw it. `js/input.js` is every way of holding on, `js/sound.js` everything you hear except the music, which is written as notes in `music/compose.js` and baked by `music/bake.mjs`. Money, bounties and settings are kept in localStorage under `softlanding`.
 

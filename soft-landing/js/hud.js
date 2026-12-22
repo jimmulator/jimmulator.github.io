@@ -11,7 +11,7 @@ const pill = (p, x, y, w, h, c, r = 6) => { const g = p.g; g.fillStyle = c; g.be
 export class Hud {
   constructor(R) { this.R = R; this.dial = new Panel(190, 72); this.job = new Panel(170, 72); this.scan = new Panel(170, 72); this.talk = new Panel(300, 58); this.toast = new Panel(220, 20); this.big = new Panel(300, 190); this.sel = 0; }
   get rows() { return this.menu; }
-  open(G, input, home) { this.sel = 0; this.menu = () => [['CARRY ON', 'close'], [`COMFORT: ${EASE[G.ease].name}`, 'ease'], [`FLY WITH: ${WAYS[input.way]}`, 'way'], ['SIT HERE', 'sit'], ['DROP THIS BOUNTY', 'drop'], ...(home ? [[`LEAVE ${CITY.name}`, 'home']] : [])]; }
+  open(G, input, home) { this.sel = 0; this.menu = () => [['CARRY ON', 'close'], [`VIEW: ${EASE[G.ease].name}`, 'ease'], [`FLY WITH: ${WAYS[input.way]}`, 'way'], ['SIT HERE', 'sit'], ['DROP THIS BOUNTY', 'drop'], ...(home ? [[`LEAVE ${CITY.name}`, 'home']] : [])]; }
   // Which panels are up, where they hang (measured from the seat), and how wide they are.
   panels(G, dev, input) {
     const R = this.R, s = G.ship, b = G.b, out = [], xr = dev === 'xr', K = xr ? { act: 'A', scan: 'LEFT TRIGGER', ok: 'TRIGGER', fire: 'RIGHT TRIGGER', gear: 'X' } : dev === 'pad' ? { act: 'A', scan: 'LT', ok: 'A', fire: 'RT', gear: 'X' } : dev === 'touch' ? { act: 'THE BUTTON', scan: 'SCAN', ok: 'TAP', fire: 'HUSH', gear: 'GEAR' } : { act: 'E', scan: 'RIGHT CLICK', ok: 'CLICK', fire: 'CLICK', gear: 'Q' }, inside = !G.view, put = (P, x, y, z, w, tilt = 0, turn = 0) => out.push({ P, x, y, z, w, tilt, turn });

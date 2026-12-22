@@ -5,19 +5,19 @@ import { CITIES, CITY, use, LANES, RUN, PAD, EDGE, hit, BAY, TYPES, COLOURS, MAR
 import * as gear from './gear.js';
 import { bounty, traffic } from './cases.js';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return a.map(v => v / l); };
-export const PULSE = 250, SCAN = 400, ROPE = 22, EASE = [{ name: 'GENTLE', share: 0, tun: 1 }, { name: 'MIDDLE', share: .35, tun: .5 }, { name: 'BOLTED DOWN', share: 1, tun: 0 }];
+export const PULSE = 250, SCAN = 400, ROPE = 22, EASE = [{ name: 'BANKS WITH THE SHIP', share: 1, tun: .5 }, { name: 'BANKS A LITTLE', share: .35, tun: .7 }, { name: 'STAYS LEVEL', share: 0, tun: 1 }];
 const PER = [8, 12, 15, 14, 14], SPEED = [22, 27, 34, 25, 32];
-export const load = () => { try { return { caught: 0, bank: 0, best: 0, used: [], seed: 1, ease: null, way: 0, ...JSON.parse(globalThis.localStorage?.softlanding || '{}') }; } catch { return { caught: 0, bank: 0, best: 0, used: [], seed: 1, ease: null, way: 0 }; } };
+export const load = () => { try { return { caught: 0, bank: 0, best: 0, used: [], seed: 1, lean: null, way: 0, ...JSON.parse(globalThis.localStorage?.softlanding || '{}') }; } catch { return { caught: 0, bank: 0, best: 0, used: [], seed: 1, lean: null, way: 0 }; } };
 const quiet = new Proxy({}, { get: () => () => {} });
 export class Game {
-  constructor(snd = quiet, save = load()) { this.snd = snd; this.save = save; this.time = 0; this.ease = save.ease ?? 0; this.view = 0; this.share = 0; this.seat = {}; this.tun = 0; this.fx = []; this.flash = 0; use(save.city); this.reset(); }
+  constructor(snd = quiet, save = load()) { this.snd = snd; this.save = save; this.time = 0; this.ease = save.lean ?? 0; this.view = 0; this.share = EASE[this.ease].share; this.seat = {}; this.tun = 0; this.fx = []; this.flash = 0; use(save.city); this.reset(); }
   // Off to another city, for the next bounty.
   travel() { const i = CITIES.indexOf(CITY); this.save.city = use(CITIES[(i + 1) % CITIES.length].id).id; this.keep(); const at = this.pick; this.reset(); this.pick = at; }
   get choices() { return ['go', ...(this.save.caught ? ['shop'] : []), 'city']; }
   get city() { return CITY; }
   get usual() { return CITY.id === 'halcyon' ? 'used' : 'used_' + CITY.id; }
-  keep() { this.save.ease = this.ease; try { localStorage.softlanding = JSON.stringify(this.save); } catch {} }
-  reset() { this.state = 't'; this.go('title'); this.ship = vtol(add(PAD, [0, 4.2, 14])); this.says = []; this.say1 = null; this.deal(); this.pulses = []; this.launch = null; this.pick = 0; gear.fit(this); seat(this.seat, this.ship, 0, 1, true); }
+  keep() { this.save.lean = this.ease; try { localStorage.softlanding = JSON.stringify(this.save); } catch {} }
+  reset() { this.state = 't'; this.go('title'); this.ship = vtol(add(PAD, [0, 4.2, 14])); this.says = []; this.say1 = null; this.deal(); this.pulses = []; this.launch = null; this.pick = 0; gear.fit(this); seat(this.seat, this.ship, this.share, 1, true); }
   wall(p) { return hit(p, 1); }
   // Standing about: the title, and the counter where the money goes.
   title(dt, c) { if (c.nav) { this.pick = clamp(this.pick + c.nav, 0, this.choices.length - 1); this.snd.tick?.(); } }
