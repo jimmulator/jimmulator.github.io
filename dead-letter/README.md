@@ -1,8 +1,8 @@
 # Goodnight, Pim
 
-A dreamlike platform game in the style of the late-1990s Nintendo 64, one of the Dead Air games. World one: Everyone Is Asleep. World two: Nobody Can Sleep. Live at https://jimmulator.github.io/dead-letter/, for the Quest Browser and ordinary screens. No build step and no libraries.
+A dreamlike platform game in the style of the late-1990s Nintendo 64, one of the Dead Air games. World one: Everyone Is Asleep. World two: Nobody Can Sleep. World three: Somebody Is Late. Live at https://jimmulator.github.io/dead-letter/, for the Quest Browser and ordinary screens. No build step and no libraries.
 
-You run and jump as Pim, a small paper courier, and at the same time you are whatever is looking down at the town. Your hands can only touch what is asleep. Pim is awake, so they pass straight through. In world two everyone is awake, until you hold a hand over their eyes.
+You run and jump as Pim, a small paper courier, and at the same time you are whatever is looking down at the town. Your hands can only touch what is asleep. Pim is awake, so they pass straight through. In world two everyone is awake, until you hold a hand over their eyes. In world three you carry a lamp, and the shadows of sleeping things are solid enough to stand on.
 
 | | Quest controllers | Keyboard and mouse | Touch | Gamepad |
 |---|---|---|---|---|
@@ -14,6 +14,6 @@ You run and jump as Pim, a small paper courier, and at the same time you are wha
 | Menu | B or Y | Esc | Button | Start |
 | Sit where you are now | Press a thumbstick | - | - | - |
 
-`js/worlds.js` lists the worlds. `js/town.js` holds the streets of world one, `js/stage.js` the things in them, `js/above.js` and `js/tex-above.js` everything in world two, `js/pim.js` Pim, `js/hands.js` your hands, `js/game.js` the rules, `js/render.js` the console and the television, `js/tex.js` and `js/sky.js` everything painted. `js/channel.js` is the way in from the Dead Air menu. The music is written as notes in `music/compose.js` and baked by `music/bake.mjs`; world two's are in `music/world-two/`. Add `?street=3&world=2` to the address to start in a particular place.
+`js/worlds.js` lists the worlds. `js/town.js` holds the streets of world one, `js/stage.js` the things in them, `js/above.js` and `js/tex-above.js` everything in world two, `js/late.js` and `js/tex-late.js` everything in world three, `js/pim.js` Pim, `js/hands.js` your hands, `js/game.js` the rules, `js/render.js` the console and the television, `js/tex.js` and `js/sky.js` everything painted. `js/channel.js` is the way in from the Dead Air menu. The music is written as notes in `music/compose.js` and baked by `music/bake.mjs`; world two's are in `music/world-two/` and world three's in `music/world-three/`. Add `?street=3&world=2` to the address to start in a particular place.
 
-Tests: `node test/play.mjs` plays both worlds and expects every street to lead to the next; `node test/vr.mjs <iwer.min.js>` checks the headset controls in Meta's WebXR emulator. Run `node test/version.mjs` here before every release, so browsers fetch the new files.
+Tests: `node test/play.mjs` plays all three worlds and expects every place to lead to the next; `node test/vr.mjs <iwer.min.js>` checks the headset controls in Meta's WebXR emulator. Run `node test/version.mjs` here before every release, so browsers fetch the new files.

@@ -37,3 +37,10 @@ export function paintEvening() {
   }
   const im = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { for (let k = 0; k < 3; k++) im[i * 4 + k] = clamp(o[i * 3 + k], 0, 255); im[i * 4 + 3] = 255; } return im;
 }
+// World three: rain coming in from the west, and the glow of a town that has gone to bed.
+export function paintRainy() {
+  const W = SKY_W, H = SKY_H, R = rng(911), P = Array.from({ length: 4096 }, R), im = new Uint8Array(W * H * 4);
+  const n = (x, y, w) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => P[((((a % w) + w) % w) * 57 + (b & 63) * 131) & 4095]; return lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); }, f = (x, y, w, h, k = 4) => { let s = 0, a = .5, t = 0; for (let i = 0; i < k; i++) { s += a * n(x / W * w, y / H * h, w); t += a; a *= .5; w *= 2; h *= 2; } return s / t; };
+  const G = [[0, '101c48'], [.35, '1c3c70'], [.6, '386890'], [.78, '7c7c98'], [.9, 'd89870'], [1, 'ffc880']].map(([a, c]) => [a, hex(c)]), grad = v => { let i = 0; while (i < G.length - 2 && v > G[i + 1][0]) i++; const [a, c] = G[i], [b, d] = G[i + 1], t = clamp((v - a) / (b - a), 0, 1); return c.map((q, k) => lerp(q, d[k], t)); }, dark = hex('141c40'), pale = hex('8c94b8');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = y / H, d = f(x, y, 5, 9), e = f(x, y + 9, 5, 9), k = smooth(.44, .68, d) * smooth(1.02, .6, v), l = clamp((d - e) * 5 + .35, 0, 1), c = grad(clamp(v + (d - .5) * .1, 0, 1)), i = (y * W + x) * 4, veil = smooth(.56, .74, f(x + y * .5, y * .3, 24, 6, 2)) * smooth(.35, .8, v) * .22; for (let q = 0; q < 3; q++) im[i + q] = clamp(lerp(lerp(c[q], lerp(dark[q], pale[q], l), k * .8), pale[q], veil), 0, 255); im[i + 3] = 255; } return im;
+}

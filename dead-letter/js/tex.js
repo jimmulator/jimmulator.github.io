@@ -141,7 +141,7 @@ export const textW = (s, sc = 1) => String(s).length * 6 * sc - sc;
 // Fill the holes with the colour of whatever is beside them, so filtering never drags in black.
 function bleed(img) { for (let pass = 0; pass < 6; pass++) { const src = img.slice(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4; if (src[i + 3] || src[i] + src[i + 1] + src[i + 2]) continue; let n = 0, c = [0, 0, 0]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (((y + b) & 63) * S + ((x + a) & 63)) * 4; if (src[q + 3] || src[q] + src[q + 1] + src[q + 2]) { n++; for (let k = 0; k < 3; k++) c[k] += src[q + k]; } } if (n) for (let k = 0; k < 3; k++) img[i + k] = Math.max(1, c[k] / n); } } }
 function soften(img, crisp) { const src = img.slice(), a = crisp ? .06 : .13, m = 1 - 4 * a; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const at = (u, v) => (((y + v) & 63) * S + ((x + u) & 63)) * 4, i = at(0, 0); const c = [0, 1, 2].map(k => src[i + k] * m + a * (src[at(1, 0) + k] + src[at(-1, 0) + k] + src[at(0, 1) + k] + src[at(0, -1) + k])), l = c[0] * .3 + c[1] * .59 + c[2] * .11; for (let k = 0; k < 3; k++) img[i + k] = clamp(l + (c[k] - l) * 1.22, 0, 255); } }
-const CRISP = /^(f_|mat|quarter|mail|lid|eye|step|n\d|sf_|cf_|mf_|df_|card|loftface)/;
+const CRISP = /^(f_|mat|quarter|mail|lid|eye|step|n\d|sf_|cf_|mf_|df_|card|loftface|slip|latch|cu\d|pic\d|marks|win)/;
 export function paintAll() {
   const out = new Uint8Array(S * S * 4 * order.length);
   order.forEach((name, k) => {
