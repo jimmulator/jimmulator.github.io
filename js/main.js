@@ -43,7 +43,7 @@ function write(c) {
   else if (c.id === 'letter') { s.t(c.name, 22, 20, INK, 3); s.t('EVERYONE IS ASLEEP', 24, 46, DIM, 1); s.rect(0, 206, 320, 34, '#0c0812'); s.t('NOT ON AIR YET', 160, 212, HOT, 1, 1); }
   else if (c.id === 'watch') { const d = Math.floor(clock); s.t('CAM 1', 24, 212, GREEN); s.t('2:47:' + String(d % 60).padStart(2, '0') + ' AM', 296, 212, GREEN, 1, 2); if (blink) s.rect(24, 18, 8, 8, '#e03828'); s.t('REC', 38, 18, INK); }
   else if (t > 2.5) { s.rect(48, 106, 224, 26, '#0c0812'); s.t('NOTHING HERE YET', 160, 112, INK, 2, 1); };
-  if (!S.busy && S.err <= 0 && S.flips < 3 && !(c.id === 'watch' && t > 4) && blink && c.id !== 'empty') s.t(dialHint(), 160, c.id === 'letter' ? 224 : c.id === 'watch' ? 40 : 164, INK, 1, 1);
+  if (!S.busy && S.err <= 0 && S.flips < 3 && !(c.id === 'watch' && t > 4) && blink && c.id !== 'empty') s.t(dialHint(), 160, c.game ? 164 : c.id === 'letter' ? 224 : 40, INK, 1, 1);
   osdT = R.canvasTex(s.cv, osdT);
 }
 
