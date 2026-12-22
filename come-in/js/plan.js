@@ -48,8 +48,10 @@ export const ROOMS = [
   r('nerve', 1504, 884, 1520, 1040, 16, 10, { wall: 'cobalt', y2: 18, run: 'z', up: -1, win: 'e', dim: .6, out: [['n', 1512, 4, 5]] }),
 ];
 // Places that are inside something else: the hollow under the stair.
-export const HOLLOWS = [{ id: 'under', name: 'UNDER THE STAIR', x0: 692, z0: 1096, x1: 788, z1: 1204, y: 14, dim: .85, high: z => 14 + Math.max(0, Math.floor((1212 - z) / 8)) * 5 - .5 }];
-export const within = (x, y, z, r = 0) => ROOMS.find(q => y > Math.min(q.y, q.y2) - 1 && y < roof(q) && x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r) || HOLLOWS.find(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y - 1 && y < q.high(z));
+export const HOLLOWS = [{ id: 'under', name: 'UNDER THE STAIR', x0: 692, z0: 1096, x1: 788, z1: 1204, y: 14, dim: .85, high: z => 14 + Math.max(0, Math.floor((1212 - z) / 8)) * 5 - .5 },
+  { id: 'weight', giant: 1, x0: 1025, z0: 635, x1: 1155, z1: 765, y: 24, dim: .6, high: (z, x) => 94, has: (x, y, z) => Math.max(Math.abs(x - 1090), Math.abs(z - 700)) < 3.5 + 7.4 * Math.floor((y - 14) / 9) },
+  { id: 'eye', giant: 1, x0: 405, z0: 631, x1: 555, z1: 649, y: 14, dim: .7, high: () => 63.5, has: (x, y) => Math.hypot(x - 480, y - 85) < 73 }];
+export const within = (x, y, z, r = 0) => ROOMS.find(q => y > Math.min(q.y, q.y2) - 1 && y < roof(q) && x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r) || HOLLOWS.find(q => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y - 1 && y < q.high(z) && (!q.has || q.has(x, y, z)));
 // Which rooms open into which: [a, b, width, height, floor of the opening if not the rooms' own].
 export const JOINS = [['bridge', 'silo', 7, 5], ['culvert', 'silo', 5, 5, 12], ['silo', 'sluice', 8, 6], ['sluice', 'cistern', 8, 7], ['cistern', 'drain', 9, 5], ['drain', 'garden', 9, 5], ['garden', 'span', 9, 6], ['span', 'nave', 9, 7],
   ['slits', 'stacks', 9, 8], ['stacks', 'pipe', 8, 5], ['silo', 'gallery', 7, 5, 20], ['gallery', 'glasshouse', 7, 5, 20], ['glasshouse', 'burrow', 9, 5], ['burrow', 'choir', 9, 5], ['choir', 'cloister', 10, 7],
