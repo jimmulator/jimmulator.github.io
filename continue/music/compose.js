@@ -41,6 +41,10 @@ const MAKE = {
   bells: () => struck(1.8, [[1, .7, 2.6], [2.756, .3, 5], [5.404, .14, 10], [13.3, .05, 30]]),
   tuba: () => held([[1, 1], [2, .7], [3, .35], [4, .15], [5, .06]], .01, .015),
   jingle: () => { let p = 0; return sample(.2, (t, R) => { const x = R() * 2 - 1, v = x - p; p = x; let m = 0; for (const f of [5230, 6370, 7910, 8840]) m += Math.sin(TAU * f * t); return (v * .5 + m * .25) * Math.exp(-t * 22) * Math.min(1, t * 300); }); },
+  // The inn: a music box on the shelf over the fire, and something low and wooden that breathes.
+  shelf: () => { const d = struck(5, [[1, .8, 1], [2.004, .1, 2.2], [4.02, .14, 5], [7.9, .05, 16]]), R = rng(27); for (let i = 0; i < 70; i++) d[i] += (R() - .5) * .16 * (1 - i / 70); return d; },
+  oak: () => held([[1, 1], [2, .35], [3, .28], [4, .06], [5, .07]], .012, .03),
+  blank: () => sample(.5, t => ((C4 * t % 1) < .5 ? .5 : -.5)),
   fiddle: () => { const a = held(saws(12, 1.05), .16); return a; },
 };
 const shelf = new Map(), get = k => { if (!shelf.has(k)) { const d = MAKE[k](); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); const b = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: SR }), o = b.getChannelData(0); for (let i = 0; i < d.length; i++) o[i] = Math.round(d[i] / m * 500) / 500; shelf.set(k, b); } return shelf.get(k); };
@@ -154,4 +158,27 @@ const waltz = whole => () => {
   return record({ bpm: 96, bars: 32, beats: 3, seed: 12, echo: 1, feed: .3, room: .4, loud: whole ? .1 : .085, kit: ['oca', 'gut', 'wheeze', 'bells', 'jingle', ...(whole ? ['tuba', 'fiddle'] : [])] }, write);
 };
 
-export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true } };
+// "inn": the inside of the Inn at Last Light. 36 bars of three at 80, which is 81 seconds. A music box high up and a
+// guitar low down, with the middle left empty for talking. It limps: the second step is late and the third is early.
+// The tune is made of fours, and the fourth bar is usually left empty. In bar 30, 67.5 seconds in, one note is not
+// there: the box ticks where it should be, something plain sounds in its place, and nobody in the room looks up.
+const iF = [41, [53, 57, 60]], iDm = [38, [53, 57, 62]], iGm = [43, [55, 58, 62]], iC7 = [36, [52, 58, 60]], iFA = [45, [53, 57, 60]], iBb = [46, [53, 58, 62]], iAm = [45, [52, 57, 60]], iBbm = [46, [53, 58, 61]], iFC = [36, [53, 57, 60]];
+const SOUP = [[0, 81, 1], [1, 84, 1], [2, 82, 1], [3, 81, 2], [5, 77, 1], [6, 79, 1.5], [7.5, 81, .5], [8, 82, 1]], SOUP1 = [...SOUP, [12, 84, 1], [13, 86, 1], [14, 84, 1], [15, 82, 2], [17, 79, 1], [18, 81, 1.5], [19.5, 79, .5], [20, 76, 1]], SOUP2 = [...SOUP, [12, 84, 1], [13, 86, 1], [14, 89, 1], [15, 88, 1.5], [16.5, 86, .5], [17, 82, 1], [18, 79, 1], [19, 81, 1], [20, 76, 1], [21, 77, 2]];
+const FIRE = [[0, 86, 2], [2, 82, 1], [3, 84, 2], [5, 81, 1], [6, 82, 1.5], [7.5, 81, .5], [8, 79, 1], [12, 86, 1], [13, 89, 1], [14, 86, 1], [15, 85, 2], [17, 82, 1], [18, 84, 1.5], [19.5, 81, .5], [20, 77, 1], [21, 79, 2]];
+const inn = () => {
+  const { at, write } = score(36, 3), R = rng(4), EAT = [iF, iDm, iGm, iC7, iFA, iBb, iC7, iF], all = [iF, iGm, iF, iC7, ...EAT, ...EAT, iBb, iAm, iGm, iDm, iBb, iBbm, iFC, iC7, ...EAT], BAD = 30;
+  all.forEach(([root, hand], c) => { const T = c * 3, low = root > 43 ? root - 12 : root;
+    at(T, (d, t) => { d.hit('gut', t, .31, { n: low, d: 2.6 * d.b, re: .4, pan: -.15, rv: .2, lp: 1200 }); d.hit('oak', t, .055, { n: low + 12, d: (c === BAD ? .9 : 3.1) * d.b, at: c === BAD ? .3 : .7, re: c === BAD ? .02 : .8, loop: 1, lp: 420, pan: .2, rv: .35 }); });
+    if (c !== BAD) for (const [q, g] of [[1.07, .085], [1.95, .065]]) at(T + q, (d, t) => hand.forEach((n, i) => d.hit('gut', t + i * .016, g, { n, d: .8 * d.b, re: .25, pan: -.45 + i * .1, rv: .2, lp: 900 }))); });
+  const box = (bar, notes, g = .3) => { for (const [q, n, l] of notes) at(bar * 3 + q + .02, (d, t) => d.hit('shelf', t + R() * .02, g * (q % 3 ? .85 : 1) * (.92 + .16 * R()), { n: n + 12, d: Math.max(1.6, l * d.b * 1.8), re: .7, pan: .3, rv: .4 })); };
+  box(0, [[2, 72, 1], [5, 74, 1], [8, 72, 1]], .18); box(4, SOUP1); box(12, SOUP2); box(20, FIRE, .28); box(28, SOUP2.filter(([q]) => q < 6 || q >= 9));
+  // A second, lower voice for the last two rounds: whole bars, and quiet enough to talk over.
+  for (const [c, n] of [[12, 45], [13, 45], [14, 46], [15, 48], [16, 48], [17, 50], [18, 48], [19, 45], [20, 50], [21, 48], [22, 46], [23, 45], [24, 50], [25, 49], [26, 48], [27, 46]]) at(c * 3, (d, t) => d.hit('oak', t, .06, { n, d: 3 * d.b, at: .5, re: .6, loop: 1, lp: 600, pan: .4, rv: .4 }));
+  // The fourth bar of each phrase: one bell, far off, now and then.
+  for (const [q, n] of [[21.5, 89], [68.5, 86], [106, 89]]) at(q, (d, t) => d.hit('bells', t, .035, { n, pan: -.5, rv: .9 }));
+  // The note that never loaded.
+  at(BAD * 3, (d, t) => { for (const q of [0, 1.5, 2]) d.hit('blank', t + q * d.b, .1, { n: 60, d: .004, at: .0005, re: .002, pan: .3 }); d.hit('blank', t + .01, .05, { n: 85, d: 1.12 * d.b, at: .001, re: .002, loop: 1, lp: 2600, pan: .3 }); });
+  return record({ bpm: 80, bars: 36, beats: 3, seed: 22, echo: 1, feed: .2, room: .36, loud: .075, kit: ['shelf', 'gut', 'oak', 'bells', 'blank'] }, write);
+};
+
+export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true } };

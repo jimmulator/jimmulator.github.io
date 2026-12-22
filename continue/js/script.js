@@ -37,6 +37,7 @@ export const BARKS = {
   friendly: [['bram', 'Was that one of OURS?', 'wick', 'I didn\'t see anything.'], ['odile', 'I forgive you!', 'bram', 'I don\'t.']],
   fall: [['odile', 'That\'s one for me!', 'wick', 'That was MINE!'], ['wick', 'It just... fell over.', 'bram', 'Flat things do.'], ['odile', 'Timber!', 'bram', 'Literally.']],
   heal: [['bram', 'Hold still, all of you.', 'wick', 'Warm. Tingly. Weird.'], ['bram', 'There. Good as 1999.', 'odile', 'Better!']],
+  slam: [['wick', 'It SQUASHES!', 'bram', 'I had gathered.'], ['odile', 'Rude!', 'wick', 'So rude!'], ['bram', 'Do not stand under it.', 'odile', 'I shall stand where I LIKE!']],
   clash: [['wick', 'They hit EACH OTHER!', 'bram', 'Geometry, Wick.']],
 };
 export const TIPS = [
