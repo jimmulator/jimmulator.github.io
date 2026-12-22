@@ -19,7 +19,7 @@ export class Input {
     if (src) {
       o.dev = 'xr'; for (const s of src) {
         const b = s.gp?.buttons || [], a = s.gp?.axes || [], n = 'h' + s.i, val = i => Math.max(b[i]?.value || 0, b[i]?.pressed ? 1 : 0), x = a[2] ?? a[0] ?? 0, y = a[3] ?? a[1] ?? 0, trig = val(0) > .55, grip = val(1) > .55;
-        if (this.edge(n + 't', trig)) { o.ok = true; } if (this.edge(n + 'a', val(4) > .5)) o.ok = true; if (val(4) > .5) o.run = true; if (this.edge(n + 'b', val(5) > .5)) s.i ? o.undo = true : o.menu = true; if (this.edge(n + 's', val(3) > .5)) o.recentre = true; const ny = Math.abs(y) > .6 ? Math.sign(y) : 0; if (ny && this.prev[n + 'y'] !== ny) o.navY = ny; this.prev[n + 'y'] = ny;
+        if (this.edge(n + 't', trig)) { o.ok = true; o.by = s.i; } if (this.edge(n + 'a', val(4) > .5)) { o.ok = true; o.by ??= s.i; } if (val(4) > .5) o.run = true; if (this.edge(n + 'b', val(5) > .5)) s.i ? o.undo = true : o.menu = true; if (this.edge(n + 's', val(3) > .5)) o.recentre = true; const ny = Math.abs(y) > .6 ? Math.sign(y) : 0; if (ny && this.prev[n + 'y'] !== ny) o.navY = ny; this.prev[n + 'y'] = ny;
         if (s.i === 0) { if (Math.hypot(x, y) > .15) o.move = [x, y]; } else { const nx = Math.abs(x) > .65 ? Math.sign(x) : 0; if (nx && this.prev.snap !== nx) o.snap = nx; if (Math.abs(x) < .4 || nx) this.prev.snap = nx; }
         if (s.p) { const g = trig || grip; o.hands.push({ i: s.i, p: s.p, q: s.q, raw: s.raw, ray: s.ray, grab: g, edge: this.edge(n + 'g', g), stick: Math.abs(x) > .2 ? x : 0 }); if (s.ray) o.rays.push(s.ray); }
       }
