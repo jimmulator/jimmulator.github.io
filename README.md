@@ -39,3 +39,9 @@ No build step, no libraries. `js/room.js` the room, `js/tex.js` every texture pa
 ## Tests
 
 With ps1-vr-racer checked out beside this folder: `node test/tour.mjs` goes into the racer and back on a flat screen, `node test/vr.mjs <iwer.min.js>` does it in Meta's WebXR emulator and expects one unbroken session, `node test/both.mjs` plays every game in one sitting, `node test/hub.mjs` checks what they leave in the room against an empty save, a half-played one and a finished one, and `node test/look.mjs` takes stills. Run `node test/version.mjs` before every release, so browsers fetch the new files.
+
+## On a phone
+
+The whole collection runs on a phone or tablet, upright or sideways, with a thumbstick and buttons beside or under the picture. On an iPhone, open the address in Safari and choose Share, Add to Home Screen, to get it without the browser round it.
+
+`js/phone.js` does that, and starts the sound the way iPhones insist on. It does nothing on a Quest or a computer; `?phone` on an address shows it anyway. Import `PHONE` and `handheld` from it (first, before anything makes a sound), call `handheld(host.root, { skin, stick, look, keys })` when the game's own buttons go up, and call what it returns once a frame. Its comments say what each part takes, and `dead-letter/js/main.js` is a worked example. Two more rules: size the canvas from `canvas.clientWidth` and `clientHeight`, never from the window, because upright the picture only has the top of the screen; and give the controls the game's own colours. Edit only the copy at the top, then run `node test/phone.mjs` to hand it to every game.
