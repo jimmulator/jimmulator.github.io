@@ -75,6 +75,9 @@ def('paper', (x, y, n, r) => ramp(['d8c8a4', 'ece0c0', 'f8f0dc'], .4 + n(x, y, 4
 def('mail', (x, y, n, r) => { // a small lost letter
   if (y < 12 || y > 51 || x < 2 || x > 61) return HOLE; if (x < 5 || x > 58 || y < 15 || y > 48) return glow(((x + y) >> 2) % 4 < 2 ? 'f06060' : '7090e0'); if (x > 44 && y < 28 && y > 17) return glow('f8b850'); return (y === 34 || y === 39) && x > 20 && x < 46 ? glow('907888') : glow('fff4d8'); });
 
+def('lost', (x, y, n, r) => { // a page out of an exercise book, folded in four, with a crayon star on it
+  const lean = (y - 32) * .08; if (x + lean < 9 || x + lean > 54 || y < 9 || y > 54) return HOLE; const d = Math.hypot(x - 32, y - 31), a = Math.atan2(y - 31, x - 32), R = 9 + 5 * Math.cos(a * 5 + 1.57); if (d < R) return glow(d > R - 2.5 ? '4078e0' : '78a8ff'); if (Math.abs(x - 32) < 1 || Math.abs(y - 32) < 1) return glow('98a8d0'); return y % 7 === 0 ? glow('a8c0f0') : glow('e8f0ff'); });
+
 // --- Pim -----------------------------------------------------------------------------
 // The back of an envelope: the flap makes a brow and the wax seal makes a nose.
 const face = (name, eye) => def(name, (x, y, n, r) => {
@@ -141,7 +144,7 @@ export const textW = (s, sc = 1) => String(s).length * 6 * sc - sc;
 // Fill the holes with the colour of whatever is beside them, so filtering never drags in black.
 function bleed(img) { for (let pass = 0; pass < 6; pass++) { const src = img.slice(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4; if (src[i + 3] || src[i] + src[i + 1] + src[i + 2]) continue; let n = 0, c = [0, 0, 0]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (((y + b) & 63) * S + ((x + a) & 63)) * 4; if (src[q + 3] || src[q] + src[q + 1] + src[q + 2]) { n++; for (let k = 0; k < 3; k++) c[k] += src[q + k]; } } if (n) for (let k = 0; k < 3; k++) img[i + k] = Math.max(1, c[k] / n); } } }
 function soften(img, crisp) { const src = img.slice(), a = crisp ? .06 : .13, m = 1 - 4 * a; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const at = (u, v) => (((y + v) & 63) * S + ((x + u) & 63)) * 4, i = at(0, 0); const c = [0, 1, 2].map(k => src[i + k] * m + a * (src[at(1, 0) + k] + src[at(-1, 0) + k] + src[at(0, 1) + k] + src[at(0, -1) + k])), l = c[0] * .3 + c[1] * .59 + c[2] * .11; for (let k = 0; k < 3; k++) img[i + k] = clamp(l + (c[k] - l) * 1.22, 0, 255); } }
-const CRISP = /^(f_|mat|quarter|mail|lid|eye|step|n\d|sf_|cf_|mf_|df_|card|loftface|slip|latch|a_pim|a_pimshut|a_night|a_boat|a_face|u_eyes|u_bunny|u_page|u_draw|u_domino$|cu\d|pic\d|marks|win)/;
+const CRISP = /^(f_|mat|quarter|mail|lost|lid|eye|step|n\d|sf_|cf_|mf_|df_|card|loftface|slip|latch|a_pim|a_pimshut|a_night|a_boat|a_face|u_eyes|u_bunny|u_page|u_draw|u_domino$|cu\d|pic\d|marks|win)/;
 export function paintAll() {
   const out = new Uint8Array(S * S * 4 * order.length);
   order.forEach((name, k) => {
