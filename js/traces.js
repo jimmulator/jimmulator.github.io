@@ -12,7 +12,8 @@ import * as letter from './traces/letter.js';
 import * as cont from './traces/continue.js';
 import * as serving from './traces/serving.js';
 import * as landing from './traces/landing.js';
-const GAMES = [racer, letter, cont, serving, landing];
+import * as comein from './traces/comein.js';
+const GAMES = [racer, letter, cont, serving, landing, comein];
 
 const KEEP = 'deadairRoom', load = () => { try { return JSON.parse(localStorage[KEEP] || '{}'); } catch { return {}; } };
 export const saved = k => { try { return JSON.parse(localStorage[k] || '{}') || {}; } catch { return {}; } };

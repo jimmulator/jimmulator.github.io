@@ -8,18 +8,19 @@
 html,body{margin:0;height:100%;background:#1c1613;color:#f0e4d4;overflow:hidden;font:15px/1.4 Verdana,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #load{position:fixed;inset:0;display:grid;place-content:center}
-.bar{position:fixed;right:10px;top:10px;display:flex;gap:8px;z-index:2}
-.bar button{font:bold 13px Verdana,sans-serif;color:#f0e4d4;background:#3a2e26;border:1px solid #d89040;border-radius:3px;padding:9px 13px;cursor:pointer}
-.bar button:focus-visible{outline:3px solid #ffd868}.bar [hidden],.note[hidden]{display:none}
-.note{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);margin:0;max-width:90vw;background:#3a2e26;border:1px solid #d89040;border-radius:3px;padding:10px 14px;z-index:2}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="root"></div><div id="load">Tuning in</div>
 <script type="module">
-const $ = id => document.getElementById(id);
-try { const { boot } = await import('./js/main.js'); await boot({ canvas: $('c'), root: $('root'), session: null, say: t => { $('load').textContent = t; }, take: () => $('load').remove() }); window.READY = true; }
-catch (e) { console.error(e); if ($('load')) $('load').textContent = 'Could not start: ' + e.message; }
+// Browsers hold on to old files for a while. If there is a newer version, fetch all of it before starting, never half.
+try { const r = await fetch('version.json', { cache: 'no-store' }), { v, files } = await r.json(); if (localStorage.comeinVersion !== v) { await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); localStorage.comeinVersion = v; } } catch {}
+const $ = id => document.getElementById(id), hold = new URLSearchParams(location.search).has('hold');
+try {
+  let granted = false; navigator.xr?.addEventListener?.('sessiongranted', () => { granted = true; window.CI?.enter(); });
+  const { boot } = await import('./js/main.js'), game = await boot({ canvas: $('c'), root: $('root'), session: null, say: t => { $('load').textContent = t; }, take: () => $('load')?.remove(), home: hold ? null : () => { location.href = '../'; } });
+  window.READY = true; if (granted) game.enter();
+} catch (e) { console.error(e); if ($('load')) $('load').textContent = 'Could not start: ' + e.message; }
 </script>
 </body>
 </html>
