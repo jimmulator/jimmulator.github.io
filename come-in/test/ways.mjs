@@ -1,6 +1,7 @@
 // Can every hall be reached on foot, there and back, keeping to the halls and the short open ground between them? node test/ways.mjs
 import { S, DOORS, EARS, POSTS, BOXES, SPOTS, FIRES, CELLS } from '../js/land.js'; import { ROOMS, HOLLOWS, floorAt, within } from '../js/plan.js'; import { TRAILS, TOWER, SITES, CAMPS } from '../js/height.js';
-import { Game } from '../js/game.js';
+import { Game } from '../js/game.js'; import { SHUTTERS } from '../js/swap.js';
+for (const s of SHUTTERS) s.box.off = true; // test/panels.mjs looks after these
 let bad = 0; const ok = (v, t) => { if (!v) { bad++; console.log('FAIL', t); } else console.log('ok  ', t); };
 const boxed = DOORS.map(d => { const u = d.ax ? .25 : d.w, v = d.ax ? d.w : .25; return S.put({ x0: d.x - u, x1: d.x + u, y0: d.y - .5, y1: d.y + d.h, z0: d.z - v, z1: d.z + v }); });
 const seg = (x, z, [a, b], [c, d]) => { const u = c - a, v = d - b, k = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); return Math.hypot(x - a - u * k, z - b - v * k); };

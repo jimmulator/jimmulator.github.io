@@ -47,6 +47,8 @@ export function giants({ S, block, face, build, lamps, ivy, rnd, road, BOXES, SP
     }, 260); lamps([]); L = [];
     // The way in: a long ramp from the ground to a door in the second course.
     build('near', x, z + 35, 50, (c, m) => road({ y: SITES.weight.y }, [[x, z + 53, SITES.weight.y], [x, z + wW(1) + 2, wF(1)], [x, z + wW(1) - 2.6, wF(1)]], 5, i => i ? null : [-1, 1], { cut: 5, rep: 4 }, m), 260);
+    // A tall gate two fifths of the way up every other ramp. weigh.js says what lifts it.
+    for (const { i, s, H, u0, u1 } of ramps) if (i % 2) DOORS.push({ id: 'weigh' + i, ax: 'x', x: x + u0 + (u1 - u0) * .4, z: z + s * (H - 3.2), y: wF(i) + 3.4, w: 3.2, h: 7, side: 1, open: false, by: 'weigh' });
     LIFTS.push({ id: 'weight', x, z, w: 2.3, lo: wF(1) + .1, hi: wF(n - 1), y: wF(n - 1), need: 1, on: false, at: 1 });
     const T = (i, a, b) => [x + a * (wIn(i) + wIn(i - 1)) / 2, z + b * (wIn(i) + wIn(i - 1)) / 2]; for (const [i, kind, w, big] of [[3, 'ear', [[-1, .3], [-1, -.5]]], [4, 'eye', [[.2, 1], [.7, 1]]], [5, 'ear', [[1, .5], [1, -.4]], 1], [6, 'ear', [[-.2, -1], [.5, -1]]], [7, 'eye', [[-1, -.2], [-1, .6]]], [7, 'ear', [[.4, 1], [-.5, 1]]]]) POSTS.push({ kind, y: wF(i) + .1, way: w.map(q => T(i, ...q)), big: !!big });
     BOXES.push({ kind: 'chest', x: x + wIn(4) - 1.4, y: wF(4), z: z - 24, yaw: -Math.PI / 2 }, { kind: 'locker', x: x - wIn(8) + .6, y: wF(8), z: z + 40, yaw: Math.PI / 2 }, { kind: 'chest', x: x + 40, y: wF(8), z: z - wIn(8) + 1.2, yaw: Math.PI }); SPOTS.push({ at: [T(6, 1, .6)[0], wF(6) + .05, T(6, 1, .6)[1]], kind: 'high' }); CELLS.push([T(5, -.6, 1)[0], wF(5) + .1, T(5, -.6, 1)[1]]); }
