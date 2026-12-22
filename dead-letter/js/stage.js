@@ -10,7 +10,7 @@ export class Part {
   constructor(o = {}) { this.op = new Mesh(); this.cut = new Mesh(); this.add = new Mesh(); this.mul = new Mesh(); this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.k = [1, 1, 1]; this.m = m4.create(); this.w = m4.create(); Object.assign(this, o); }
   upload(R) { this.g = {}; for (const k of ['op', 'cut', 'add', 'mul']) { const g = R.upload(this[k]); if (g) this.g[k] = g; this[k] = null; } return this; }
   place(parent) { const m = m4.fromQP(this.m, this.q, this.p); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) m[c * 4 + r] *= this.k[c]; return parent ? m4.mul(this.w, parent, m) : (this.w.set(m), this.w); }
-  item(parent) { return { g: this.g, m: this.place(parent), tint: this.tint, ghost: this.ghost, glow: this.glow, always: this.always }; }
+  item(parent) { return { g: this.g, m: this.place(parent), tint: this.tint, ghost: this.ghost, glow: this.glow, always: this.always, alpha: this.alpha }; }
 }
 
 export function disc(m, x, y, z, r, sides = 12, yaw = 0) { // a round face, looking up, with the whole texture on it
