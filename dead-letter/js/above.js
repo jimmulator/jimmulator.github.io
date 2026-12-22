@@ -134,7 +134,7 @@ export const MEADOWS = [
       s.letter(1.6, 1, 2, 'GOOD DOG', 'WHO IS? YOU ARE.'); s.letter(-3.2, 5.6, .2, 'THE FARMER', 'WE COUNTED YOU TOO. YOU ARE STILL MISSING.');
     },
     tick(s, G) {
-      const p = G.pim.p, on = !G.pim.air; if (late(s, G, 1.6)) once(s, 'a', () => G.say('IT HAS NOT SLEPT SINCE IT WAS A PUPPY.')); if (!s.d.awake) once(s, 'b', () => { G.say('GOOD DOG.', 'f_glad'); G.say('QUICKLY, NOW. AND QUIETLY.'); }); if (p[0] < -7.4 && on) once(s, 'c', () => G.say('IT COUNTS THEM EVERY NIGHT. IT KNOWS ONE IS GONE.', 'f_worry'));
+      const p = G.pim.p, on = !G.pim.air; if (late(s, G, 1.6)) once(s, 'a', () => G.say('IT HAS NOT SLEPT SINCE IT WAS A PUPPY.')); if (!s.d.awake) once(s, 'b', () => { G.say('GOOD DOG.', 'f_glad'); G.say('QUICKLY, NOW. AND QUIETLY.'); }); if (p[0] < -7.4 && on) once(s, 'c', () => { G.say('IT COUNTS THEM EVERY NIGHT. IT KNOWS ONE IS GONE.', 'f_worry'); G.say('THE OLD LETTER HAS A NEW ADDRESS AGAIN. THEY MOVE FASTER THAN I DO.'); });
     } },
   { name: 'THE NIGHT SHIFT', at: [-84, 34, 6], start: [9.8, 0, .4], eye: [0, 9.2, 11],
     build(s) {
@@ -148,7 +148,7 @@ export const MEADOWS = [
       const T = s.tag = s.part({ p: [0, .06, .9] }), m = T.op; m.set({ tex: 'n7', col: [1.25, 1.25, 1.25] }); m.quad([-.3, 0, .34], [.3, 0, .34], [.3, 0, -.34], [-.3, 0, -.34], { out: [0, 1, 0] }); const M = s.mark = s.part({ p: [0, .05, .9] }); M.add.set({ tex: 'halo' }); M.add.quad([-1.3, 0, 1.3], [1.3, 0, 1.3], [1.3, 0, -1.3], [-1.3, 0, -1.3], { out: [0, 1, 0] });
     },
     tick(s, G) {
-      const p = G.pim.p, n = s.six.filter(g => !g.awake).length; if (late(s, G, 1.6)) once(s, 'a', () => { G.say('SIX OF THEM. THEY HAVE BEEN UP ALL NIGHT. EVERY NIGHT.'); G.say('SHALL WE?', 'f_up', true); }); if (late(s, G, 9) && !n) once(s, 'h', () => G.hint('six')); s.mark.hide = s.tag.hide = n < 6; if (n === 3) once(s, 'b', () => G.say('THREE. THEY SNORE LIKE THE HOUSES DO.')); if (n === 6) once(s, 'c', () => { G.hint(null); G.say('SIX.'); G.say('...THERE IS SOMETHING IN THE GRASS.', 'f_worry'); });
+      const p = G.pim.p, n = s.six.filter(g => !g.awake).length; if (late(s, G, 1.6)) once(s, 'a', () => { G.say('SIX OF THEM. THEY HAVE BEEN UP ALL NIGHT. EVERY NIGHT. I KNOW THE FEELING.'); G.say('SHALL WE?', 'f_up', true); }); if (late(s, G, 9) && !n) once(s, 'h', () => G.hint('six')); s.mark.hide = s.tag.hide = n < 6; if (n === 3) once(s, 'b', () => G.say('THREE. THEY SNORE LIKE THE HOUSES DO.')); if (n === 6) once(s, 'c', () => { G.hint(null); G.say('SIX.'); G.say('...THERE IS SOMETHING IN THE GRASS.', 'f_worry'); });
       if (n === 6) { s.mark.k = Array(3).fill(1 + .15 * Math.sin(G.time * 3)); if (s.done.c && !G.pim.air && Math.hypot(p[0], p[2] - .9) < .8) G.finale(); }
     } },
 ];
@@ -161,7 +161,7 @@ export const goodnight = {
     const p = G.pim, s = G.s; if (!G.end) return; const T = s.tag; s.mark.hide = true; T.hide = false; const u = G.tagU = Math.min(1, (G.tagU || 0) + dt * 1.2), sn = Math.sin(p.a), cs = Math.cos(p.a), drop = G.end >= 3 ? .19 : 0; T.p = [lerp(0, p.p[0] + sn * .27, u), lerp(.06, p.p[1] + .52 - drop, u), lerp(.9, p.p[2] + cs * .27, u)]; T.q = quat.mul(yaw(p.a), quat.axis(1, 0, 0, u * Math.PI / 2)); T.k = Array(3).fill(lerp(1, .42, u));
     if (G.end === 1 && !G.lines.length && !G.now) { G.end = 2; G.tired = 0; G.hint('tuck'); }
     if (G.end === 2) { const on = G.pimG && (G.pimG.over || G.hands.some(h => h.held?.g === G.pimG)); if (G.pimG) G.pimG.over = false; G.tired = clamp((G.tired || 0) + (on ? dt / 1.8 : -dt), 0, 1); if (G.tired >= 1) { G.end = 3; G.et = 0; G.hint(null); G.lines = []; G.now = null; G.sfx('doze'); G.snd.play('hush'); for (const h of G.hands) G.release(h); } }
-    if (G.end >= 3) { const was = G.et; G.et += dt; const at = t => was < t && G.et >= t; if (Math.random() < dt * .7) G.zed([p.p[0], p.p[1] + 1.2, p.p[2]]); if (at(22)) G.say('WHO PUTS YOU TO BED?', 'f_shut'); if (at(29.4)) G.say('OH. LOOK UP.', 'f_shut'); G.lidTo = G.et > 40.5 ? 1 : 0; if (at(44)) { G.finished2 = true; G.save(); } if (at(47.5)) { G.end = 6; G.menu('GOODNIGHT, PIM.', () => [['BACK TO THE MEADOWS', () => { G.lid = G.lidTo = 0; G.play(0); }], ['MAIN MENU', () => G.toMain()], ...(G.leave ? [['CHANGE CHANNEL', () => G.leave()]] : [])], ['END OF WORLD TWO', G.tallyUp()]); G.state = 'menu'; } }
+    if (G.end >= 3) { const was = G.et; G.et += dt; const at = t => was < t && G.et >= t; if (Math.random() < dt * .7) G.zed([p.p[0], p.p[1] + 1.2, p.p[2]]); if (at(22)) G.say('WHO PUTS YOU TO BED?', 'f_shut'); if (at(29.4)) G.say('OH. LOOK UP.', 'f_shut'); G.lidTo = G.et > 40.5 ? 1 : 0; if (at(44)) { G.won(1); } if (at(47.5)) { G.end = 6; G.menu('SLEEP WELL', () => [['ON TO WORLD THREE', () => { G.lid = G.lidTo = 0; G.play(Math.max(0, G.best[2]), 2); }], ['BACK TO THE MEADOWS', () => { G.lid = G.lidTo = 0; G.play(0); }], ['MAIN MENU', () => G.toMain()], ...(G.leave ? [['CHANGE CHANNEL', () => G.leave()]] : [])], ['END OF WORLD TWO', G.tallyUp()]); G.state = 'menu'; } }
   },
 };
 
