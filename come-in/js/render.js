@@ -14,7 +14,7 @@ uniform vec3 uCam, uSun, uSunC, uAmb, uGnd, uFog, uFogS, uLamp, uHL, uHD, uTint;
 out vec3 vU; out vec3 vC; out vec4 vF; flat out float vL;
 void main(){
   vec4 w = uM * vec4(aP, 1.); vec3 n = mat3(uM) * aN.xyz;
-  float hi = floor(aX.w * .5 + .01); if (aX.w - hi * 2. > .5) { vec2 r = normalize(uCam.xz - w.xz + vec2(1e-4)); w.xyz += vec3(r.y, 0., -r.x) * aN.x * 63. * length(uM[0].xyz) + vec3(0., aN.y * 63., 0.); n = vec3(r.x * .5, .8, r.y * .5); }
+  float hi = floor(aX.w * .5 + .01); if (aX.w - hi * 2. > .5) { vec2 r = normalize(uCam.xz - w.xz + vec2(1e-4)); w.xyz += vec3(r.y, 0., -r.x) * aN.x * 63. * length(uM[0].xyz) + vec3(0., aN.y * 63. * length(uM[1].xyz), 0.); n = vec3(r.x * .5, .8, r.y * .5); }
   float sw = aX.z / 255.; w.xyz += sw * vec3(sin(uTime * 1.3 + w.x * .12 + w.z * .07), sin(uTime * .9 + w.x * .05) * .6, cos(uTime * 1.1 + w.z * .1)) * (uScroll > 0. ? 6. : 1.);
   vec4 c = uVP * w; 
   vec3 cv = (uCV * w).xyz;                                  // seen from between the eyes, so both eyes wobble together
@@ -31,12 +31,12 @@ void main(){
   float q = mix(1., max(c.w, 1.2), uAffine); vU = vec3(aU * q, q); vL = aX.x + hi * 256.;
 }`;
 const FS = cut => COMMON + `
-in vec3 vU; in vec3 vC; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; out vec4 o;
+in vec3 vU; in vec3 vC; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; uniform vec3 uTint; out vec4 o;
 const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.);
 void main(){
   vec4 t = texture(uT, vec3(vU.xy / vU.z, vL), -.9);
   ${cut ? 'if (t.a < .3) discard;' : ''}
-  vec3 c = t.a > .75 ? t.rgb * uGlow : min(t.rgb * vC, 1.);
+  vec3 c = t.a > .75 ? t.rgb * uGlow * uTint : min(t.rgb * vC, 1.);
   c = mix(c, vF.rgb, t.a > .75 ? vF.a * .8 : vF.a) * uAlpha;
   ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3;
   c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, uMask);

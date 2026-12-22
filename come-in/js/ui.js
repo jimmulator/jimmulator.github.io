@@ -18,5 +18,6 @@ export class Panel {
   face(eye) { this.q = quat.look(this.p.map((v, i) => v - eye[i]), [0, 1, 0]); return this; }
   matrix() { const m = m4.fromQP(m4.create(), this.q, this.p), a = this.width / 2, b = a * this.h / this.w; for (let i = 0; i < 3; i++) { m[i] *= a; m[4 + i] *= b; } return m; }
   // Where a ray meets it: [across, down], 0..1, or null.
+  at([u, v]) { const w = quat.rot(this.q, [(u - .5) * this.width, (.5 - v) * this.width * this.h / this.w, .01]); return this.p.map((c, i) => c + w[i]); }
   hit({ o, d }) { const a = quat.irot(this.q, o.map((v, i) => v - this.p[i])), b = quat.irot(this.q, d); if (b[2] > -.01) return null; const t = -a[2] / b[2], u = (a[0] + b[0] * t) / this.width + .5, v = .5 - (a[1] + b[1] * t) / (this.width * this.h / this.w); return t > 0 && u > 0 && u < 1 && v > 0 && v < 1 ? [u, v] : null; }
 }
