@@ -7,6 +7,7 @@ import { giants, SLABS } from './giants.js';
 import { works, RODS, GLOW } from './works.js';
 import { ROOMS, roof } from './plan.js';
 import { FLOORS } from './tiles.js';
+import { CALLS } from './calls.js';
 import { CLIMBS, THICK } from './beats.js';
 import { W, SITES, CAMPS, WATER, TOWER, noise } from './height.js';
 export const S = new Solid(), EARS = [], SPOTS = [], BOXES = [], SHADE = [], LINE = { stops: [], y: 0 };
@@ -121,6 +122,8 @@ CAMPS.forEach(([x, z], i) => { const y = S.base(x, z); build(NEAR, x, z, 40, () 
   DOORS.push({ id: 'adit', ax: 'x', x: 1023.6, z: 640, y: 11, w: 5, h: 7, side: -1, open: false }, { id: 'sidings', ax: 'x', x: 1364.4, z: 1096, y: 16, w: 3.5, h: 5, side: 1, open: false }, { id: 'well', x: 1512, z: 1119.6, y: 16, w: 3.5, h: 5, side: -1, open: false }); BOXES.push({ kind: 'chest', x: 780, y: 14.05, z: 1102, yaw: 0 }); giants({ ...kit, road });
   // The floors that want one line (tiles.js): pale plates let into the ground, each with its marks, and the gate they lift.
   for (const f of FLOORS) { if (f.gate) DOORS.push({ id: f.id, ...f.gate, y: f.y, open: false, by: 'walk' }); make(NEAR, f.x, f.z, 60, () => { const h = f.size / 2 - .12; for (const t of f.tiles) { const g = Math.max(f.y, S.base(t.x, t.z)) + .05; block(t.x - h, g - .3, t.z - h, t.x + h, g, t.z + h, { tex: 'slab', top: 'slab', col: f.gate ? [.4, .4, .43] : [.62, .62, .66], rep: f.size, cut: 4, foot: -1e9 }); } }); }
+  // The calls (calls.js): the gate, and something solid where the horn and the stones stand.
+  for (const q of CALLS) { DOORS.push({ id: q.id, y: q.y, ...q.gate, open: false, by: 'call' }); for (const b of [q.horn, ...q.bells.filter(b => b.look === 'post')]) S.put({ x0: b.x - .3, x1: b.x + .3, z0: b.z - .3, z1: b.z + .3, y0: q.y, y1: q.y + 1.8 }); }
   // The ways up that move to a beat (beats.js): a ramp, landings that stay, and a box for every slab that slides.
   for (const q of CLIMBS) { DOORS.push({ id: q.id, ...q.gate, y: q.y, open: false, by: 'beat' }); make(NEAR, q.x, q.z, 90, (c, m) => { const o = { tex: 'slab', top: 'slab', col: [.62, .6, .62], rep: 4, cut: 4, foot: -1e9, under: 1 }, r = q.ramp, up = r.dx + r.dz; for (const t of q.still) block(t.x0, t.top - THICK, t.z0, t.x1, t.top, t.z1, o);
       S.slope(r.x0, q.y, r.z0, r.x1, r.top, r.z1, r.dx ? 'x' : 'z', up); const n = 4, at = (k, s) => { const u = up > 0 ? k / n : 1 - k / n, h = q.y + (r.top - q.y) * k / n; return r.dx ? [r.x0 + (r.x1 - r.x0) * u, h, s ? r.z1 : r.z0] : [s ? r.x1 : r.x0, h, r.z0 + (r.z1 - r.z0) * u]; }, low = p => [p[0], q.y, p[2]];
