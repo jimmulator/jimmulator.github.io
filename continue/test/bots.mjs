@@ -21,3 +21,4 @@ if (which === 'gear') { set = process.argv[3]; const of = (h, slot) => Object.ke
 if (!which || which === 'square') { console.log('the square'); all(); } if (!which || which === 'inn') { set = 'inn'; console.log('the inn, nobody trusts you'); all(); free = ['odile', 'bram', 'wick']; console.log('the inn, everybody trusts you'); show('tries 10 things', 10); show('tries 60 things', 60); } if (!which || which === 'hollow') { set = 'hollow'; free = []; console.log('Cold Hollow, nobody trusts you'); all(); } if (!which || which === 'orchard') { set = 'orchard'; free = []; console.log('the orchard hospital, nobody trusts you'); all(); }
 if (which === 'row') { set = 'row'; console.log('Penny Row, nobody trusts you'); all(); }
 if (which === 'camp') { set = 'camp'; console.log('the fire on the map, nobody trusts you'); all(); }
+if (which === 'castle') { set = 'castle'; console.log('the castle, nobody but Penny trusts you'); all(); }

@@ -11,8 +11,10 @@ const HOLD3 = [[28, 40, 56, 59, 62, 64, 68], [33, 45, 57, 59, 60, 64, 69], [29, 
 const HOLD4 = [[48, 55, 60, 63, 67, 72], [44, 55, 60, 63, 68, 72], [41, 56, 60, 63, 65, 72], [46, 56, 58, 63, 65, 70], [51, 58, 63, 65, 67, 70], [48, 58, 60, 63, 67, 70], [44, 60, 63, 65, 68, 72], [43, 56, 60, 62, 65, 67]], END4 = [36, 48, 55, 60, 64, 67, 72];
 // And for the fire on the map, when the tune that would not stop turns out to be a good one.
 const HOLD5 = [[41, 57, 60, 65, 69, 72], [43, 58, 62, 65, 67, 70], [44, 60, 63, 67, 68, 72], [50, 57, 60, 62, 66, 69], [51, 58, 62, 63, 67, 70], [46, 58, 62, 65, 70, 74], [49, 56, 61, 65, 68, 73], [41, 57, 60, 63, 65, 69]], END5 = [46, 58, 62, 65, 70, 74, 82];
-const HOLDS = { fight: HOLD, dive: HOLD2, peel: HOLD3, draft: HOLD4, swarm: HOLD5 }, ENDS = { fight: END, dive: END2, peel: END3, draft: END4, swarm: END5 };
-const VOICE = { odile: [178, .5, 1], bram: [104, .25, .8], wick: [318, .5, 1.25], keeper: [138, .5, .7] };
+// For the last door. Each phrase is a tune from somewhere they have been.
+const HOLD6 = [[45, 57, 61, 64, 69, 73, 76], [47, 57, 59, 62, 66, 69, 81], [41, 57, 60, 65, 69, 72, 77], [45, 55, 57, 61, 64, 69, 85], [43, 59, 62, 66, 67, 71, 86], [50, 57, 62, 66, 69, 74, 78], [48, 57, 62, 64, 67, 72, 81], [45, 58, 61, 64, 67, 69, 88]], END6 = [38, 57, 62, 66, 69, 74, 86];
+const HOLDS = { fight: HOLD, dive: HOLD2, peel: HOLD3, draft: HOLD4, swarm: HOLD5, last: HOLD6 }, ENDS = { fight: END, dive: END2, peel: END3, draft: END4, swarm: END5, last: END6 };
+const VOICE = { odile: [178, .5, 1], bram: [104, .25, .8], wick: [318, .5, 1.25], keeper: [138, .5, .7], pen: [262, .5, 1.05], king: [62, .3, 1.7] };
 export class Sound {
   constructor() { this.songs = {}; this.want = null; this.battle = 'fight'; }
   start() {
@@ -38,6 +40,11 @@ export class Sound {
   // Once the ink is back, all of the tune is too.
   row(whole) { const name = whole ? 'row-whole' : 'row'; if (this.want?.name === name && this.now) return; this.want = { name, go: () => this.play(name, .5, 0, 90) }; this.letGo(); this.want.go(); }
   camp() { if (this.want?.name === 'camp' && this.now) return; this.want = { name: 'camp', go: () => this.play('camp', .5, 0, 90) }; this.letGo(); this.want.go(); }
+  castle() { if (this.want?.name === 'castle' && this.now) return; this.want = { name: 'castle', go: () => this.play('castle', .5, 0, 90) }; this.letGo(); this.want.go(); }
+  // The song an ending is set to. If it is still being fetched it joins in where it should be by then.
+  finale(kind) { const name = { finish: 'credits', hands: 'beyond' }[kind], t0 = performance.now(); if (!name) return this.castle(); this.letGo(); this.quiet(1); this.keep(['castle', name]); this.want = { name, go: () => { const from = (performance.now() - t0) / 1000; if (from < 74 && this.songs[name]) this.play(name, from, 75 - from + .5, 0); } }; this.want.go(); }
+  // The one note that the castle has been holding all this time gets its chord.
+  settle() { this.want = null; this.quiet(1.2); this.chord([38, 57, 62, 66, 69, 74], .07, 8); }
   // The battle that plays itself, and its reward.
   old() { this.want = { name: 'old', go: () => this.play('old', .5, 0, 30, .75) }; this.letGo(); this.want.go(); }
   won() { this.want = null; this.play('won', 0, 4.5, 0, .8); }
