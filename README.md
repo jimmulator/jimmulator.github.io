@@ -4,7 +4,7 @@ A collection of strange PlayStation 1 style VR games, and the room you pick them
 
 | | Quest controllers | Keyboard | Mouse or touch | Gamepad |
 |---|---|---|---|---|
-| Change channel | Either thumbstick | Arrows, or 1 to 4 | Click the dial, or scroll | D-pad |
+| Change channel | Either thumbstick | Arrows, or 1 to 5 | Click the dial, or scroll | D-pad |
 | Play | Trigger | Enter | Click the screen | A |
 | Look round | Your head | - | Drag | - |
 | Sit where you are now | Press a thumbstick | - | - | - |

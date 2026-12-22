@@ -1,0 +1,11 @@
+// Films the room for the menu's television: a row of 14 small stills from each of six views, the same seat in several eras.  usage: node test/film.mjs   writes ../img/serving.jpg
+import fs from 'fs'; import path from 'path'; import { open } from './shot.mjs'; const N = 14, W = 160, H = 120;
+const { p, done } = await open('index.html?hold', { viewport: { width: 640, height: 480 }, deviceScaleFactor: 1 }); await p.waitForFunction('window.READY', null, { timeout: 60000 });
+const jpg = await p.evaluate(([N, W, H]) => {
+  const { G, cam, R, input } = NS, cv = document.getElementById('c'), pic = document.createElement('canvas'), g = pic.getContext('2d'); G.fast = true; G.begun = true; G.showHand = false; if (R.opt) R.opt.crt = 0; g.imageSmoothingQuality = 'high';
+  const era = e => { for (const s of G.slots) G.force(s.id, s.id === 'window' ? [0, 2, 3, 4][e] : s.id === 'walter' ? [0, 0, 2, 3][e] : s.id === 'door' ? Math.min(1, e) : e); G.era = G.lightTo = e; G.snapLight = 1; G.skySnap = true; for (const i of G.items) i.v = i.want = e; G.n = [2, 14, 25, 38][e]; G.show(); G.news(['MILD. SOME CLOUD LATER.', 'MACHINE LEARNS TO PLAY CHECKERS', 'EVERYBODY CURED', 'YOU'][e]); G.glass(e, ['', 'HELLO', 'WE CAN READ', 'YOU LOOK WELL'][e]); for (const s of G.slots) if (s.dirty) { s.paint(); s.dirty = false; } G.wait = 1e9; G.tick(.016, {}); G.snapLight = 1; };
+  // yaw, pitch, how far it drifts, and which era each still is in
+  const ROWS = [[1.32, 0, -.14, '00000000000000'], [.32, .02, -.06, '00000001111111'], [-1.36, -.04, -.08, '00001111222333'], [-1.02, -.04, -.05, '00000222202222'], [-.7, -.5, 0, '00011122233300'], [1.25, 0, 0, '00000112233303']]; pic.width = W * N; pic.height = H * ROWS.length;
+  ROWS.forEach(([yaw, pitch, drift, eras], row) => { let was = -1; for (let f = 0; f < N; f++) { const e = +eras[f]; if (e !== was) era(was = e); for (let i = 0; i < 6; i++) G.tick(1 / 60, {}); G.fade = 1; cam.yaw = yaw + drift * f / N; cam.pitch = pitch; input.turn = [0, 0]; NS.flatDraw(); const m = 16; g.drawImage(cv, m, m, 640 - 2 * m, 480 - 2 * m, f * W, row * H, W, H); } });
+  return pic.toDataURL('image/jpeg', .84);
+}, [N, W, H]); fs.writeFileSync(path.join(import.meta.dirname, '../../img/serving.jpg'), Buffer.from(jpg.split(',')[1], 'base64')); await done();
