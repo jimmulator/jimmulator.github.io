@@ -1,6 +1,7 @@
 // The board you hold up. Every page works the same way: a list on the left, the chosen thing on the right, one button.
 import { WHITE, DIM, OFF, GOLD, RED, GREEN, BLUE, textW } from './ui.js';
 import { MATS, COLOR, RECIPES, TOOLS, SKILLS, HOW, ATTRS, PERKS } from './things.js';
+import { ROOMS, HOLLOWS } from './plan.js';
 import { H, HN, SITES, WATER, W } from './height.js';
 import { LINE } from './land.js';
 export const TABS = ['MAKE', 'PACK', 'YOU', 'MAP', 'HELP'], BW = 1000, BH = 700;
@@ -8,7 +9,7 @@ const TOP = 104, ROW = 66, STEP = 72, LW = 450, DX = 506, DW = 474, cap = s => s
 const TOOLSAY = { hands: 'Quiet, and always with you.', pipe: 'A solid swing. Good against anything soft.', riveter: 'Seven bolts, quick to fire.' };
 const GOODS = { bandage: ['Bandage', 'Heals two hearts.'], water: ['Water', 'Ends your thirst for a while.'], tin: ['Peaches', 'Ends your hunger and heals one heart.'], cell: ['Cell', 'Wakes a lift, or a stop on the Line. Hold it near one.'], canopy: ['Sailcloth', 'Enough strong cloth for one glider.'] };
 
-export function goal(G) { const o = G.opened; if (!o.has('small')) return !G.met ? 'Find a way through the wall. The small door is barred from the far side.' : G.opened.has('Ewall') ? 'Ride down and lift the bar on the small door.' : 'Find a cell to wake the lift, and go down.'; if (G.end) return 'You have heard all of it. The tower is north, past the cloud.'; if (!G.tools.includes('hook')) return 'Search Lowfold and the camps. A rope hook would open high places.'; if (!o.has('cube')) return 'The warm cube has a square hole, high in its north wall.'; if (!G.tools.includes('wing')) return 'Climb the Stair. Something yellow is caught at the top.'; return `Listen where each giant frames the tower. ${G.words.size} of 5 heard.`; }
+export function goal(G) { const o = G.opened; if (!o.has('small') && !G.seenPlaces.has('r:silo')) return !G.met ? 'Find a way through the wall. The small door is barred from the far side.' : G.opened.has('Ewall') ? 'Ride down and lift the bar on the small door.' : 'Take the covered bridge from the ledge into the halls, or wake the lift with a cell.'; if (G.end) return 'You have heard all of it. The tower is north, past the cloud.'; if (!G.tools.includes('hook')) return 'Search Lowfold and the camps. A rope hook would open high places.'; if (!o.has('cube')) return 'The warm cube has a square hole, high in its north wall.'; if (!G.tools.includes('wing')) return 'Climb the Stair. Something yellow is caught at the top.'; return `Listen where each giant frames the tower. ${G.words.size} of 5 heard.`; }
 
 // --- what each list holds: { id, name, right, on: worth choosing now } ---------------------------------------------------
 const have = (G, r) => /^You have/.test(G.why(r) || '');
@@ -47,12 +48,14 @@ const paintMap = () => { map = document.createElement('canvas'); map.width = map
 function chart(q, G, ui) {
   if (!map) paintMap(); const S = 576, X = 20; q.g.drawImage(map, X, TOP, S, S); const at = (x, z) => [X + x / W * S, TOP + z / W * S], told = [], tag = (s, x, y) => { s = s.replace(/^THE /, ''); const w = textW(s, 28), spots = [[x - w / 2, y + 34], [x - w / 2, y - 34], [x + 24, y], [x - w - 24, y]].map(([l, t]) => [Math.max(X + 8, Math.min(X + S - w - 8, l)), Math.max(TOP + 20, Math.min(TOP + S - 20, t))]), [l, t] = spots.find(([l, t]) => !told.some(o => l < o[0] + o[2] + 16 && o[0] < l + w + 16 && Math.abs(t - o[1]) < 38)) || spots[0]; told.push([l, t, w]); y = t; q.rect(l - 6, y - 17, w + 12, 34, 'rgba(12,14,18,.82)'); q.t(s, l, y, WHITE, 28); };
   if (LINE.stops.filter(s => s.on).length > 1) for (const p of LINE.path) { const [x, y] = at(...p); q.rect(x - 1, y - 1, 3, 3, GOLD); }
+  // Every hall you have stood in.
+  for (const r of [...HOLLOWS, ...ROOMS]) if (G.seenPlaces.has('r:' + r.id)) { const [x, y] = at(r.x0, r.z0), [u, v] = at(r.x1, r.z1); q.rect(x - 1, y - 1, u - x + 2, v - y + 2, '#1a1210'); q.rect(x + 1, y + 1, Math.max(2, u - x - 2), Math.max(2, v - y - 2), r.name ? '#e0d8c8' : '#a8a498'); }
   { const [, y] = at(0, SITES.wall.z); q.rect(X, y - 3, S, 7, '#e0d8c8'); }
   for (const f of G.fires) if (G.lit.has(f.id)) { const [x, y] = at(f.x, f.z); q.rect(x - 9, y - 9, 18, 18, '#1a1210'); q.rect(x - 6, y - 6, 12, 12, '#ff7030'); }
   for (const k in SITES) if (G.seenPlaces.has(k)) { const s = SITES[k], [x, y] = k === 'wall' ? at(W * .2, s.z) : at(s.x, s.z); if (k !== 'wall') { q.rect(x - 9, y - 9, 18, 18, '#1a1210'); q.rect(x - 6, y - 6, 12, 12, G.words.has(k) ? GOLD : WHITE); } tag(s.name, x, y); }
   if (G.drop) { const [x, y] = at(G.drop.x, G.drop.z); q.rect(x - 10, y - 10, 20, 20, '#0c2014'); q.rect(x - 7, y - 7, 14, 14, GREEN); }
   { const [x, y] = at(G.p.x, G.p.z), g = q.g; g.save(); g.translate(x, y); g.rotate(-G.p.yaw); for (const [k, c] of [[1.45, '#101010'], [1, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, -15 * k); g.lineTo(11 * k, 12 * k); g.lineTo(0, 6 * k); g.lineTo(-11 * k, 12 * k); g.fill(); } g.restore(); }
-  const x = 626; q.t('WHAT NEXT', x, TOP + 18, GOLD, 30); let y = q.lines(goal(G), x, TOP + 66, 354, WHITE, 34); const key = (c, s) => { q.rect(x, y - 10, 20, 20, c); q.t(s, x + 36, y, DIM, 30); y += 44; }; y = Math.max(y + 24, 440); key(WHITE, 'You, and places found'); key('#ff7030', 'Your camps'); if (G.drop) key(GREEN, 'What you dropped'); if (LINE.stops.filter(s => s.on).length > 1) key(GOLD, 'The Line');
+  const x = 626; q.t('WHAT NEXT', x, TOP + 18, GOLD, 30); let y = q.lines(goal(G), x, TOP + 66, 354, WHITE, 34); const key = (c, s) => { q.rect(x, y - 10, 20, 20, c); q.t(s, x + 36, y, DIM, 30); y += 44; }; y = Math.max(y + 24, 440); key(WHITE, 'You, and places found'); key('#a8a498', 'Halls you have walked'); key('#ff7030', 'Your camps'); if (G.drop) key(GREEN, 'What you dropped'); if (LINE.stops.filter(s => s.on).length > 1) key(GOLD, 'The Line');
 }
 function detail(q, G, ui) {
   const { id } = chosen(G, ui); if (!id) return; let y = TOP + 26; const head = (t, say) => { q.t(t, DX, y, WHITE, 46, 0, DW); y = q.lines(say, DX, y + 58, DW, DIM, 33) + 12; }, camp = G.atCamp();
