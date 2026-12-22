@@ -182,6 +182,19 @@ export const OUTSIDE = {
   clock: [[{ ...n('(The tower clock. It ticks. It just never arrives.)'), snd: 'count' }]],
   pencil: [[n('(A note, pinned to the back of the inn: DOOR OPENS OUT. WINDOWS LATER. ASK T. ABOUT THE SOUP.)'), n('(Under it, in a different hand: WHO IS THE FOURTH ONE FOR?)')], [n('(Nobody ever answered it.)')]],
 };
+// Some of what you find can be worn or swung. Keys as in the save: sq_ for the square.
+const give = (id, who, found, thanks) => [n(found), { ask: [
+  { say: `Give it to ${who[0].toUpperCase() + who.slice(1)}.`, do: M => { M.own.push(id); M.gear[who][/^(bell|minute|ball)$/.test(id) ? 'weapon' : 'armor'] = id; }, then: thanks },
+  { say: 'Keep it for later.', do: M => { M.own.push(id); }, then: [n('(You put it in your pocket. It fits. It should not. Look under Gear in the menu.)')] },
+] }];
+export const GIFTS = {
+  sq_child: ['ball', give('ball', 'wick', '(They are holding something behind their back. A RUBBER BALL. It is round on every side. Nothing else here is.)', [w('It BOUNCES! Hand! It comes BACK!'), b('Oh no.')])],
+  sq_clock: ['minute', give('minute', 'bram', '(Behind the clock face somebody left a spare MINUTE HAND. Time goes slowly around it.)', [b('I asked for more time in 1999. This is a little literal.')])],
+  sq_pencil: ['magnet', give('magnet', 'odile', '(The note was held up by a MAGNET the size of a dinner plate. That is a lot of magnet for one note.)', [o('It pulls the arrows TO me? FINALLY! They always go for the boy!')])],
+  bell: ['bell', give('bell', 'odile', '(The rope comes loose. The BELL drops into your hand, and weighs nothing.)', [o('I have always wanted to be LOUDER!'), b('I have not.')])],
+  child: ['cloak', give('cloak', 'wick', '(There is a CLOAK round their shoulders, and it is not painted on. It is a day late. It hangs where it hung yesterday.)', [w('Whoa. I can see the back of my own head. Is that what my hair does?')])],
+  window: ['robe', give('robe', 'bram', '(Under the glass are the pieces of the mirror. Somebody has sewn them onto a ROBE.)', [b('I look like a chandelier. ...I do not hate it.')])],
+};
 export const SQUARECHAT = [
   ['wick', 'How many push-ups?', 'odile', 'Four HUNDRED!'],
   ['odile', 'I can smell the soup!', 'bram', 'That is the paint, Odile.'],
