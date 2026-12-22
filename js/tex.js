@@ -2,16 +2,16 @@
 // Alpha is a code, not opacity: 0 = hole, 128 = lit by the room, 255 = glows.
 import { clamp, lerp, rng, TAU } from './math.js';
 export const S = 64;
-const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
-const ramp = (cols, t) => { const c = cols.map(hex); t = clamp(t, 0, .9999) * (c.length - 1); const i = Math.floor(t); return c[i].map((v, k) => lerp(v, c[i + 1][k], t - i)); };
-const lit = c => [...c, 255], HOLE = [0, 0, 0, 0], inside = (x, y, a, b, c, d) => x >= a && x < c && y >= b && y < d;
+export const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+export const ramp = (cols, t) => { const c = cols.map(hex); t = clamp(t, 0, .9999) * (c.length - 1); const i = Math.floor(t); return c[i].map((v, k) => lerp(v, c[i + 1][k], t - i)); };
+export const lit = c => [...c, 255], HOLE = [0, 0, 0, 0], inside = (x, y, a, b, c, d) => x >= a && x < c && y >= b && y < d;
 // Tileable value noise; w, h = cells across the tile.
 function noiser(seed) {
   const R = rng(seed), P = Array.from({ length: 4096 }, R), n = (x, y, w, h) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => P[((((a % w) + w) % w) * 57 + (((b % h) + h) % h) * 131 + w * 17) & 4095]; return lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); };
   return (x, y, w, h = w, o = 3) => { let s = 0, a = .55, t = 0; for (let k = 0; k < o; k++) { s += a * n(x / S * w, y / S * h, w, h); t += a; a *= .55; w *= 2; h *= 2; } return s / t; };
 }
 const defs = [], names = []; export const TEX = {};
-const def = (name, fn, after) => { if (name in TEX) throw Error('two textures called ' + name); TEX[name] = defs.length; defs.push([fn, after]); names.push(name); };
+export const paint = name => defs[TEX[name]][0], def = (name, fn, after) => { if (name in TEX) throw Error('two textures called ' + name); TEX[name] = defs.length; defs.push([fn, after]); names.push(name); };
 
 def('plain', () => [128, 128, 128]);
 def('moths', (x, y, n, r) => { // wallpaper: rows of moths, wings folded or open

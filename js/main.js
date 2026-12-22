@@ -6,6 +6,7 @@ import { buildRoom, EYE, SEAT, SCREEN, DIAL, DOOR, WATCH } from './room.js';
 import { CHANNELS } from './channels.js';
 import { Screen, film, quilt, GREEN, INK, DIM, HOT } from './pictures.js';
 import { Sound } from './sound.js';
+import { Traces } from './traces.js';
 import { QUEST, SEND, check, why } from './gate.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), cv = $('c'), N = CHANNELS.length, snd = new Sound();
@@ -14,11 +15,11 @@ let R, gl, G, xrS = null, layer = null, ref = null, base = null, here = false, c
 const S = { ch: clamp(keep.get(), 0, N - 1), turn: 0, spin: 0, noise: 1, on: 0, roll: 0, light: [0, 0, 0], since: 0, flips: 0, busy: null, say: '', err: 0, fade: 1, fadeTo: 1, hold: null, aim: null, press: 0, idle: 0, head: null, zoom: 0 };
 S.turn = S.spin = S.ch;
 const osd = new Screen(), pics = {}, open = new Map(); let osdT, picT, picKey = '', osdKey = '';
-const M = Array.from({ length: 40 }, () => m4.create()); let mi = 0; const mat = (Q, p, s) => m4.fromQP(M[mi++ % 40], Q, p, s), ID = [0, 0, 0, 1], bright = { uAmb: [1, 1, 1], uGnd: [1, 1, 1], uSunC: [0, 0, 0], uBeam: [0, 0, 0] };
+const M = Array.from({ length: 80 }, () => m4.create()); let mi = 0; const mat = (Q, p, s) => m4.fromQP(M[mi++ % 80], Q, p, s), ID = [0, 0, 0, 1], bright = { uAmb: [1, 1, 1], uGnd: [1, 1, 1], uSunC: [0, 0, 0], uBeam: [0, 0, 0] };
 const ch = () => CHANNELS[S.ch];
 
 function load() {
-  R = new Renderer(cv); gl = R.gl; R.textures(paintAll()); const r = buildRoom(), up = o => { const g = {}; for (const k in o) { const u = R.upload(o[k]); if (u) g[k] = u; } return g; }; G = { room: up(r.room), far: up(r.far), moon: up(r.moon), lamps: r.lamps }; for (const k in r.parts) G[k] = up(r.parts[k]);
+  R = new Renderer(cv); gl = R.gl; R.textures(paintAll()); const r = buildRoom(), up = o => { const g = {}; for (const k in o) { const u = R.upload(o[k]); if (u) g[k] = u; } return g; }; G = { room: up(r.room), far: up(r.far), moon: up(r.moon), lamps: r.lamps }; for (const k in r.parts) G[k] = up(r.parts[k]); G.traces = new Traces(up); G.traces.visit();
   pics.letter = new Screen(); quilt(pics.letter); pics.reel = new Screen(160, 120); pics.reel.clear('#000'); for (const c of CHANNELS) if (c.film) film(c.film).then(f => { pics[c.id] = f; picKey = ''; }).catch(console.error);
 }
 
@@ -53,9 +54,12 @@ function pick() {
   if (S.busy || S.on < .9) return; S.press = .15; snd.press(); buzz(.3, 25); const c = ch(); S.flips = Math.max(S.flips, 1);
   if (c.game) return play(c); S.noise = 1.1; if (c.id === 'watch') S.since = Math.max(S.since, 5);
 }
+// A thing one of the games left in the room: it answers, and the set finds its channel.
+const at = r => { const t = r && !glassAt(...r) && G.traces.find(...r, look()); t ? touch(t) : pick(); };
+function touch(t) { if (S.busy || !t) return; t.k = 1; snd.chime(); buzz(.4, 40); const n = CHANNELS.findIndex(c => c.id === t.ch); if (n >= 0 && n !== S.ch) turn(n - S.ch); }
 // Hands the canvas and the running VR session to a game, in this same page, so the headset never drops out of VR.
 async function play(c) {
-  S.busy = c.id; S.say = ''; S.noise = 1.1; let root = S.root?.[c.id]; if (!root) { root = document.createElement('div'); root.className = 'game'; root.hidden = true; document.body.append(root); (S.root ||= {})[c.id] = root; }
+  S.busy = S.went = c.id; S.say = ''; S.noise = 1.1; let root = S.root?.[c.id]; if (!root) { root = document.createElement('div'); root.className = 'game'; root.hidden = true; document.body.append(root); (S.root ||= {})[c.id] = root; }
   const host = open.get(c.id)?.host || {
     canvas: cv, root, get session() { return xrS; }, set session(s) { hold(s); }, say: t => { S.say = String(t).toUpperCase(); },
     // The game is ready to draw. Fades the room out, then stops drawing it.
@@ -66,35 +70,37 @@ async function play(c) {
   catch (e) { console.error(e); open.delete(c.id); S.hold = null; S.busy = null; S.say = e.message || String(e); S.err = 6; S.fadeTo = 1; if (!here) { root.hidden = true; document.body.classList.remove('playing'); arrive(true); } }
 }
 // Back in the chair.
-function arrive(failed) { here = true; S.busy = null; S.hold = null; S.fade = 0; S.fadeTo = 1; S.on = failed ? 1 : 0; S.noise = 1.4; S.since = 0; if (!failed) S.err = 0; picKey = osdKey = ''; last = 0; base = null; past = {}; S.device = xrS ? 'xr' : S.device; snd.wake(); snd.show(ch()); if (!failed) snd.thump(); document.body.classList.toggle('in', !!xrS); if (xrS) { xrS.updateRenderState({ baseLayer: layer = makeLayer(xrS), depthNear: .05, depthFar: 1000 }); xrS.requestAnimationFrame(xrFrame); } else flatOn(); }
+function arrive(failed) { here = true; if (!failed) G.traces.visit(S.went); S.busy = null; S.hold = null; S.fade = 0; S.fadeTo = 1; S.on = failed ? 1 : 0; S.noise = 1.4; S.since = 0; if (!failed) S.err = 0; picKey = osdKey = ''; last = 0; base = null; past = {}; S.device = xrS ? 'xr' : S.device; snd.wake(); snd.show(ch()); if (!failed) snd.thump(); document.body.classList.toggle('in', !!xrS); if (xrS) { xrS.updateRenderState({ baseLayer: layer = makeLayer(xrS), depthNear: .05, depthFar: 1000 }); xrS.requestAnimationFrame(xrFrame); } else flatOn(); }
 
 const key = {}; addEventListener('keydown', e => { if (!here || e.repeat) return; const k = e.code, d = /ArrowRight|ArrowUp|KeyD|KeyW/.test(k) ? 1 : /ArrowLeft|ArrowDown|KeyA|KeyS/.test(k) ? -1 : 0; if (/^F\d|Meta|Control|Alt|Tab/.test(k)) return; S.device = 'key'; if (d) { e.preventDefault(); turn(d); } else if ((/Enter|Space/.test(k)) && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { e.preventDefault(); pick(); } else if (/Digit[1-9]/.test(k) && +k[5] <= N) turn(+k[5] - 1 - S.ch); });
 const mouse = { x: 0, y: 0, look: [0, 0], drag: null }; const onRay = (o, d, C, w, h) => { const t = (C[2] - o[2]) / d[2]; if (!(t > 0)) return false; return Math.abs(o[0] + d[0] * t - C[0]) < w && Math.abs(o[1] + d[1] * t - C[1]) < h; }, dialAt = (o, d) => onRay(o, d, DIAL.c, .15, .16), glassAt = (o, d) => onRay(o, d, SCREEN.c, SCREEN.w + .06, SCREEN.h + .06);
 const cast = e => { const r = cv.getBoundingClientRect(), v = S.cam; if (!v) return null; const x = ((e.clientX - r.left) / r.width * 2 - 1) / v.proj[0], y = (1 - (e.clientY - r.top) / r.height * 2) / v.proj[5], w = v.world; return [v.pos, [0, 1, 2].map(i => w[i] * x + w[4 + i] * y - w[8 + i])]; };
-cv.addEventListener('pointermove', e => { if (!here) return; mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; const D = mouse.drag; if (D && D.id === e.pointerId) { const dx = e.clientX - D.x, dy = e.clientY - D.y; if (Math.hypot(dx, dy) > 8) D.moved = true; if (D.moved) mouse.look = [D.at[0] + dx / innerHeight * 1.7, clamp(D.at[1] + dy / innerHeight * 1.4, -.9, 1.3)]; } const a = cast(e); cv.style.cursor = a && (dialAt(...a) || glassAt(...a) && ch().game) ? 'pointer' : 'grab'; });
+cv.addEventListener('pointermove', e => { if (!here) return; mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; const D = mouse.drag; if (D && D.id === e.pointerId) { const dx = e.clientX - D.x, dy = e.clientY - D.y; if (Math.hypot(dx, dy) > 8) D.moved = true; if (D.moved) mouse.look = [D.at[0] + dx / innerHeight * 1.7, clamp(D.at[1] + dy / innerHeight * 1.4, -.9, 1.3)]; } const a = mouse.at = cast(e); cv.style.cursor = a && (dialAt(...a) || glassAt(...a) && ch().game || G.traces.find(...a, look())) ? 'pointer' : 'grab'; });
 cv.addEventListener('pointerdown', e => { if (!here) return; S.device = 'ray'; mouse.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: [...mouse.look], moved: false }; try { cv.setPointerCapture(e.pointerId); } catch {} });
-cv.addEventListener('pointerup', e => { const D = mouse.drag; mouse.drag = null; if (!here || !D || D.moved || xrS) return; const a = cast(e); if (a && dialAt(...a)) turn(1); else if (a && glassAt(...a)) pick(); }); cv.addEventListener('pointercancel', () => mouse.drag = null);
+cv.addEventListener('pointerup', e => { const D = mouse.drag; mouse.drag = null; if (!here || !D || D.moved || xrS) return; const a = cast(e); if (a && dialAt(...a)) turn(1); else if (a && glassAt(...a)) pick(); else if (a) touch(G.traces.find(...a, look())); }); cv.addEventListener('pointercancel', () => mouse.drag = null);
 let wheelT = 0; cv.addEventListener('wheel', e => { if (!here) return; e.preventDefault(); if (Math.abs(e.deltaY) > 8 && e.timeStamp - wheelT > 220) { wheelT = e.timeStamp; turn(Math.sign(e.deltaY)); } }, { passive: false });
 let past = {}; const edge = (k, v) => { const p = past[k]; past[k] = v; return v && p === false; }; // a button already down when you arrive does not count
-function pads(list) { for (const [n, g, xr] of list) { if (!g) continue; const b = i => (g.buttons[i]?.value || 0) > .6 || !!g.buttons[i]?.pressed, a = g.axes, x = xr ? a[2] ?? a[0] ?? 0 : a[0] ?? 0, y = xr ? a[3] ?? a[1] ?? 0 : 0, r = Math.abs(x) >= Math.abs(y) ? x : -y; const d = edge(n + '+', r > .6 || !xr && (b(15) || b(12) || b(5))) ? 1 : edge(n + '-', r < -.6 || !xr && (b(14) || b(13) || b(4))) ? -1 : 0; const ok = edge(n + 'ok', xr ? b(0) || b(4) : b(0)); if (d || ok) { if (!xr) S.device = 'pad'; else S.hand = n; } if (d) turn(d); if (ok) { if (xr && b(0) && S.rays?.[n] && dialAt(...S.rays[n])) turn(1); else pick(); } if (xr && edge(n + 'c', b(3))) base = null; } }
+function pads(list) { for (const [n, g, xr] of list) { if (!g) continue; const b = i => (g.buttons[i]?.value || 0) > .6 || !!g.buttons[i]?.pressed, a = g.axes, x = xr ? a[2] ?? a[0] ?? 0 : a[0] ?? 0, y = xr ? a[3] ?? a[1] ?? 0 : 0, r = Math.abs(x) >= Math.abs(y) ? x : -y; const d = edge(n + '+', r > .6 || !xr && (b(15) || b(12) || b(5))) ? 1 : edge(n + '-', r < -.6 || !xr && (b(14) || b(13) || b(4))) ? -1 : 0; const ok = edge(n + 'ok', xr ? b(0) || b(4) : b(0)); if (d || ok) { if (!xr) S.device = 'pad'; else S.hand = n; } if (d) turn(d); if (ok) { if (xr && b(0) && S.rays?.[n] && dialAt(...S.rays[n])) turn(1); else at(S.rays?.[n]); } if (xr && edge(n + 'c', b(3))) base = null; } }
 function buzz(k, ms) { if (xrS) for (const s of xrS.inputSources) if (s.handedness === S.hand) s.gamepad?.hapticActuators?.[0]?.pulse?.(k, ms); }
 
 // --- a frame -------------------------------------------------------------------------
 function tick(t) {
-  const dt = last ? clamp((t - last) / 1000, .001, .1) : 1 / 72; last = t; clock += dt; frame++; S.since += dt; S.err -= dt; S.press -= dt; S.on = Math.min(1, S.on + dt * 1.7); S.noise = Math.max(S.busy ? .8 : 0, S.noise - dt * 2.6); S.roll = S.busy ? mod(S.roll + dt * .7, 1) : S.roll > .001 ? mod(Math.max(0, S.roll - dt * 1.6), 1) : 0;
+  const dt = last ? clamp((t - last) / 1000, .001, .1) : 1 / 72; last = t; S.dt = dt; clock += dt; frame++; S.since += dt; S.err -= dt; S.press -= dt; S.on = Math.min(1, S.on + dt * 1.7); S.noise = Math.max(S.busy ? .8 : 0, S.noise - dt * 2.6); S.roll = S.busy ? mod(S.roll + dt * .7, 1) : S.roll > .001 ? mod(Math.max(0, S.roll - dt * 1.6), 1) : 0;
   S.spin += (S.turn - S.spin) * Math.min(1, dt * 18); const f = S.fadeTo - S.fade; S.fade += clamp(f, -dt * 3, dt * 2); S.zoom += ((S.busy ? 1 : 0) - S.zoom) * Math.min(1, dt * 1.6); snd.fuzz(clamp(S.noise, 0, 1) * .8 + (ch().id === 'empty' ? .3 : ch().id === 'watch' ? .05 : 0)); if (S.fade <= .001 && S.fadeTo === 0 && S.hold) { const h = S.hold; S.hold = null; S.fade = 0; h(); return false; } return true;
 }
+// What the things in the room need to know about you.
+const look = cam => ({ t: clock, cam: !!cam, xr: !!xrS, head: S.head || { p: EYE, q: ID } });
 // `cam`: seen by the camera in the corner, which does not always agree with you about what is in the room.
 function scene(cam) {
-  mi = cam ? 20 : 0; const L = S.light, sum = L[0] + L[1] + L[2], t = clock, k = cam ? S.since : 0, d = [], put = (g, m, o) => d.push({ g, m, ...o }), glow = 3.4, sw = S.spin * TAU / 12;
-  put(G.dial, mat(quat.axis(0, 0, 1, sw), DIAL.c)); put(G.glass, mat(ID, SCREEN.c), { hole: 1, snap: 0, affine: 0, tint: L.map(v => v * .75), env: bright }); if (t % 1.6 < 1) put(G.clock, mat(ID, [0, 0, 0]), { snap: 0, affine: 0 }); put(S.busy ? G.on : G.off, mat(ID, [0, 0, 0]));
+  mi = cam ? 40 : 0; const L = S.light, sum = L[0] + L[1] + L[2], t = clock, k = cam ? S.since : 0, d = [], put = (g, m, o) => d.push({ g, m, ...o }), glow = 3.4, sw = S.spin * TAU / 12;
+  put(G.dial, mat(quat.axis(0, 0, 1, sw), DIAL.c)); put(G.glass, mat(ID, SCREEN.c), { hole: 1, snap: 0, affine: 0, tint: L.map(v => v * .75), env: bright }); const took = G.traces.place(look(cam), (g, m, o) => put(g, m, o)); if (t % 1.6 < 1 && !took.clock) put(G.clock, mat(ID, [0, 0, 0]), { snap: 0, affine: 0 }); put(S.busy ? G.on : G.off, mat(ID, [0, 0, 0]));
   const ajar = cam ? smooth(6, 10, k) * 1.25 : 0; put(G.door, mat(quat.axis(0, 1, 0, -ajar), [DOOR.x - DOOR.w / 2, 0, DOOR.z]), {}); // hinged on the left, opens towards you
   const pace = (t % 47) / 47, stand = smooth(.35, .42, pace) - smooth(.8, .87, pace); if (!cam && stand > 0) put(G.feet, mat(ID, [DOOR.x + (1 - stand) * (pace > .6 ? .6 : -.6), 0, DOOR.z + .012]), { snap: 0 });
-  put(G.rain, mat(ID, [0, (t * 2.1) % .9, 0])); // upwards
+  if (!took.snow) put(G.rain, mat(ID, [0, (t * 2.1) % .9, 0])); // upwards
   if (cam) { put(G.sitter, mat(ID, [0, 0, 0])); const h = S.head || { p: EYE, q: ID }; put(G.head, mat(h.q, [clamp(h.p[0], -.5, .5), clamp(h.p[1], .8, 1.5), clamp(h.p[2], -.5, .3) + .06])); if (k > 11) { const s = smooth(11, 12, k), far = k < 19; const p = far ? [DOOR.x, 0, DOOR.z + .12] : k < 27 ? [1.35, 0, -1.2] : [.78, 0, .5]; if (!(k > 18.6 && k < 19.1 || k > 26.6 && k < 27.1)) put(G.visitor, mat(quat.axis(0, 1, 0, Math.atan2(WATCH.p[0] - p[0], WATCH.p[2] - p[2])), p, s), { snap: 0 }); } }
   else if (S.hands) for (const h of S.hands) { const held = h.side === (S.hand || 'right'); put(G[h.side + 'Hand'] || G.rightHand, mat(h.q, h.p), { snap: 0, affine: 0 }); if (held) { put(G.remote, mat(h.q, h.p), { snap: 0, affine: 0 }); if (S.press > 0) put(G.spark, mat(h.q, h.p), { snap: 0, env: bright }); } }
   for (const [i, p] of G.lamps.entries()) if ((t + i * .37) % 2.4 < 1.1) put(G.lamp, mat(ID, p), { tint: [1, .12, .08], snap: 0, env: bright });
-  put(G.halo, mat(ID, [SCREEN.c[0], SCREEN.c[1], SCREEN.c[2] + .06]), { tint: L.map(v => v * .16), snap: 0, env: bright }); put(G.far, null, { snap: 0, affine: 0, env: bright }); put(G.moon, null, { snap: 0, affine: 0 });
+  put(G.halo, mat(ID, [SCREEN.c[0], SCREEN.c[1], SCREEN.c[2] + .06]), { tint: L.map(v => v * .16), snap: 0, env: bright }); put(G.far, null, { snap: 0, affine: 0, env: bright }); if (!took.moon) put(G.moon, null, { snap: 0, affine: 0 });
   // By eye: moonlight, plus what the picture throws back off the walls. The corner camera sees in the dark.
   const am = cam ? [.40, .47, .40] : [.15, .155, .225], bounce = cam ? .1 : .30; return { env: { sun: [.42, .72, -.55], sunC: cam ? [.2, .24, .2] : [.15, .18, .28], amb: am.map((v, i) => v + bounce * L[i]), gnd: am.map((v, i) => v * .6 + bounce * .8 * L[i]), fog: [.02, .022, .045], fogS: [.05, .06, .11], fogR: [60, 1500], lamp: [1.0, .52, .2], zen: [.010, .012, .035], mid: [.022, .026, .062], glow: 1, halo: 1 }, time: t, chunks: [G.room], dyn: d, head: { p: [SCREEN.c[0], SCREEN.c[1], SCREEN.c[2] - .12], d: [0, 0, 1], c: L.map(v => v * glow * (1 + .3 * (1 - Math.min(1, sum)))) } };
 }
@@ -104,13 +110,14 @@ const seen = v => m4.mul(m4.create(), m4.mul(m4.create(), v.proj, m4.invRigid(m4
 function watcher(tv) {
   const n = 3 + (frame >> 1 & 1), w = m4.create(), P = m4.persp(m4.create(), 1.02, 4 / 3, .1, 1000), v = { pos: WATCH.p, world: m4.fromQP(w, quat.look(WATCH.look.map((c, i) => c - WATCH.p[i]), [0, 1, 0]), WATCH.p), proj: P }, T = R.draw(n, v, m4.invRigid(m4.create(), w), scene(true), 120 / Math.tan(.51)); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fb); R.screen({ ...tv, noise: .1 }, seen(v), [0, 0, T.w, T.h], null, clock, SCREEN.bulge); return T;
 }
-function prepare() { const tv = television(); if (ch().id === 'watch' && frame & 1) { if (G.eye) G.eye = watcher(tv); else { const o = tv.pic; G.eye = watcher(tv); tv.pic = o; } } if (ch().id === 'watch' && G.eye) { tv.pic = G.eye.tex; tv.res = [G.eye.w, G.eye.h]; tv.flip = true; } return tv; }
+function prepare() { G.traces.tick(look(), S.dt); let h = null; if (!S.busy) for (const r of xrS ? Object.values(S.rays || {}) : mouse.at ? [mouse.at] : []) if (!dialAt(...r) && !glassAt(...r)) h ||= G.traces.find(...r, look()); if (h && h !== G.traces.hover && xrS) buzz(.15, 12); G.traces.hover = h; const tv = television(); if (ch().id === 'watch' && frame & 1) { if (G.eye) G.eye = watcher(tv); else { const o = tv.pic; G.eye = watcher(tv); tv.pic = o; } } if (ch().id === 'watch' && G.eye) { tv.pic = G.eye.tex; tv.res = [G.eye.w, G.eye.h]; tv.flip = true; } return tv; }
 
 function flatOn() { cancelAnimationFrame(loop); if (!q.has('hold')) loop = requestAnimationFrame(flat); }
 function flat(t) { if (xrS || !here) return; loop = requestAnimationFrame(flat); pads([...(navigator.getGamepads?.() || [])].filter(g => g?.mapping === 'standard').map((g, i) => ['p' + i, g, false])); flatDraw(t); }
 function flatDraw(t) {
   if (!tick(t)) return; const w = Math.round(innerWidth * Math.min(devicePixelRatio, 2)), h = Math.round(innerHeight * Math.min(devicePixelRatio, 2)); if (cv.width !== w || cv.height !== h) cv.width = w, cv.height = h;
   const asp = w / h, need = Math.tan(.42) / asp, fov = Math.max(.80, 2 * Math.atan(need)), z = smooth(0, 1, S.zoom), sway = [Math.sin(clock * .31) * .012, Math.sin(clock * .43) * .008]; if (!mouse.drag) mouse.look = mouse.look.map((v, i) => S.busy ? v * .9 : v); const yaw = mouse.look[0] + sway[0] - (S.device === 'ray' || S.device === undefined ? mouse.x * .035 : 0), pit = mouse.look[1] - .085 + sway[1], Q = quat.mul(quat.axis(0, 1, 0, yaw), quat.axis(1, 0, 0, pit)), p = [lerp(EYE[0] + .05, SCREEN.c[0], z), lerp(EYE[1], .92, z), lerp(EYE[2] + .12, -.62, z)];
+  if (window.MENU?.eye) { p.splice(0, 3, ...MENU.eye.eye); Q.splice(0, 4, ...quat.look(MENU.eye.to.map((v, i) => v - p[i]), [0, 1, 0])); } // for tests: look from anywhere
   const world = m4.fromQP(m4.create(), Q, p), P = m4.persp(m4.create(), fov, asp, .05, 1000), v = { pos: p, world, proj: P }; S.cam = v; S.head = { p, q: Q }; S.hands = null; snd.hear(p, quat.rot(Q, [0, 0, -1]), quat.rot(Q, [0, 1, 0]));
   const tv = prepare(), T = R.draw(0, v, m4.invRigid(m4.create(), world), scene(false), 165 / Math.tan(fov / 2)); R.show(T, null, [0, 0, w, h], false, clock, S.fade); if (S.fade > .02) R.screen({ ...tv, dim: tv.dim * S.fade }, seen(v), [0, 0, w, h], T, clock, SCREEN.bulge);
 }
@@ -129,7 +136,7 @@ function xrDraw(t, f) {
 const tell = t => { const n = $('note'); n.textContent = t || ''; n.hidden = !t; }; let opening = false, fault = null;
 function makeLayer(s) { let L; try { L = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, alpha: false, framebufferScaleFactor: 1 }); } catch (e) { console.warn(e); L = new XRWebGLLayer(s, gl); } try { if ('fixedFoveation' in L) L.fixedFoveation = .2; } catch {} return L; }
 // Whoever starts a session, the menu or a game, it is noted here and forgotten when it ends.
-function hold(s) { if (s === xrS) return; xrS = s; if (s) s.addEventListener('select', e => { if (!here || !e.inputSource.hand) return; const n = e.inputSource.handedness, r = S.rays?.[n]; S.device = 'hands'; S.hand = n; if (r && dialAt(...r)) turn(1); else pick(); }); if (s) s.addEventListener('end', () => { if (xrS !== s) return; xrS = null; layer = null; document.body.classList.remove('in'); if (here) { S.device = QUEST ? 'ray' : 'key'; S.hands = null; past = {}; last = 0; if (fault) tell('VR stopped because of a fault. ' + why(fault, true)); fault = null; flatOn(); } }); if (s && !ref) s.requestReferenceSpace('local').then(r => { ref = r; }); }
+function hold(s) { if (s === xrS) return; xrS = s; if (s) s.addEventListener('select', e => { if (!here || !e.inputSource.hand) return; const n = e.inputSource.handedness, r = S.rays?.[n]; S.device = 'hands'; S.hand = n; if (r && dialAt(...r)) turn(1); else at(r); }); if (s) s.addEventListener('end', () => { if (xrS !== s) return; xrS = null; layer = null; document.body.classList.remove('in'); if (here) { S.device = QUEST ? 'ray' : 'key'; S.hands = null; past = {}; last = 0; if (fault) tell('VR stopped because of a fault. ' + why(fault, true)); fault = null; flatOn(); } }); if (s && !ref) s.requestReferenceSpace('local').then(r => { ref = r; }); }
 async function enter() {
   if (xrS) return xrS.end(); if (opening) return; opening = true; let s = null;
   try {

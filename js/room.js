@@ -9,6 +9,9 @@ export const DOOR = { x: 1.69, z: -3.05, w: .84, h: 2.02 };
 export const WATCH = { p: [-1.75, 2.28, 1.95], look: [.42, .75, -1.7] };        // the camera nobody installed
 const X = 2.475, FAR = -3.1, NEAR = 2.3, H = 2.7, C = .45;
 
+export const MOON = [.62, .95, -1];
+// A flat thing in the sky, 400 m off along d.
+export const card = (M, d, s, o = {}) => { const l = Math.hypot(...d); d = d.map(v => v / l); const k = Math.hypot(d[0], d[2]) || 1, x = [d[2] / k, 0, -d[0] / k], y = [d[1] * x[2], d[2] * x[0] - d[0] * x[2], -d[1] * x[0]], P = (a, b) => d.map((v, i) => v * 400 + x[i] * a * s + y[i] * b * s); M.quad(P(1, -1), P(-1, -1), P(-1, 1), P(1, 1), { two: true, ...o }); };
 export function buildRoom() {
   const op = new Mesh(), cut = new Mesh(), add = new Mesh(), m = op, R = rng(5);
   const sheet = (p, u, v, nu, nv, out, rep, o = {}) => { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (o.skip?.(i, j)) continue; const q = (a, b) => p.map((c, k) => c + u[k] * a * C + v[k] * b * C), s = C / rep; m.quad(q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1), { out, uv: [i * s, -(j + 1) * s, (i + 1) * s, -j * s], col: o.col?.(j), lamp: o.lamp ? [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => o.lamp(q(a, b))) : undefined }); } };
@@ -55,9 +58,8 @@ export function buildRoom() {
   // What is up there instead of a ceiling.
   const far = new Mesh(), sky = new Mesh(); far.set({ tex: 'plain', fog: 0 }); const lamps = [];
   for (const [x, z, h, w] of [[-34, -74, 96, 3.2], [30, -92, 128, 4], [70, 10, 110, 3.6], [-66, 30, 90, 3], [8, 84, 120, 4]]) { far.col = [.05, .055, .085]; for (const [a, b] of [[-1, -1], [1, -1], [0, 1]]) far.tube([[x + a * w, 0, z + b * w, .3], [x + a * .4, h, z + b * .4, .16]], 3); for (let y = 6, k = 0; y < h; y += 7, k++) { const s = w * (1 - y / h) + .4 * y / h, n = y + 7, q = w * (1 - n / h) + .4 * n / h; far.tube([[x - s, y, z - s, .13], [x + q, n, z - q, .13]], 3); far.tube([[x + s, y, z - s, .13], [x, n, z + q, .13]], 3); } lamps.push([x, h, z], [x, h * .6, z]); }
-  const card = (M, d, s, o = {}) => { const l = Math.hypot(...d); d = d.map(v => v / l); const k = Math.hypot(d[0], d[2]) || 1, x = [d[2] / k, 0, -d[0] / k], y = [d[1] * x[2], d[2] * x[0] - d[0] * x[2], -d[1] * x[0]], P = (a, b) => d.map((v, i) => v * 400 + x[i] * a * s + y[i] * b * s); M.quad(P(1, -1), P(-1, -1), P(-1, 1), P(1, 1), { two: true, ...o }); };
   sky.set({ tex: 'plain', fog: 0 }); for (let i = 0; i < 420; i++) { const y = .3 + R() * .7, a = R() * TAU, r = Math.sqrt(1 - y * y), v = .15 + R() * R() * 1.1; if (Math.hypot(Math.cos(a) * r - .47, y - .72, Math.sin(a) * r + .76) < .2) continue; sky.col = [v * .85, v * .93, v]; card(sky, [Math.cos(a) * r, y, Math.sin(a) * r], .5 + R() * .8); }
-  const moon = new Mesh().set({ tex: 'moon', fog: 0 }); card(moon, [.62, .95, -1], 46);
+  const moon = new Mesh().set({ tex: 'moon', fog: 0 }); card(moon, MOON, 46);
 
   // --- things that move ---
   const M = f => { const q = new Mesh(); f(q); return q; };
