@@ -112,6 +112,20 @@ def('roomlet', (x, y, n) => { const e = Math.min(x, y, 63 - x, 63 - y); if (e < 
 def('starry', (x, y) => { const d = Math.abs(x - 32) * Math.abs(y - 32), r = Math.hypot(x - 32, y - 32); return glow([255, 250, 230].map(v => v * clamp((r < 5 ? 1 : 0) + Math.max(0, 1 - d / 14) * Math.max(0, 1 - r / 30), 0, 1))); });
 def('clinicboard', (x, y, n) => ramp(['b8b4a8', 'd8d4c8'], n(x, y, 3))); def('linen', (x, y, n) => ramp(['d8dce0', 'fcfcfc'], n(x, y, 7, 3)));
 
+// --- further out ---
+def('cell', (x, y, n) => { const d = Math.hypot(x - 32, y - 32); return d < 9 ? ramp(['501040', 'a83868'], n(x, y, 6)) : d > 28 + 4 * n(x, y, 3) ? ramp(['f0a088', 'ffd8b8'], n(x, y, 5)) : ramp(['b83850', 'e87870', 'f8a890'], d / 32 + (n(x, y, 5) - .5) * .5); });
+def('blood', (x, y, n) => { const d = Math.hypot(x - 32, y - 32) / 32; return ramp(['901828', 'd83838', 'f07058'], .15 + d * .75 + (n(x, y, 4) - .5) * .2); });
+def('earth', (x, y, n) => { const v = n(x, y, 4, 4, 4), p = Math.abs(y - 32) / 32; return p > .88 + v * .1 ? hex('f8fcff') : v > .54 ? ramp(['387830', '88a848', 'c8b078'], (v - .54) * 5) : ramp(['102868', '2060b0', '48a0d0'], v * 1.7); });
+def('earthlit', (x, y, n, r) => { const v = n(x, y, 4, 4, 4); return v > .52 && r() < .4 ? glow(hex('ffd070')) : glow([0, 0, 0]); });
+def('circuit', (x, y, n) => { const a = x % 16, b = y % 16, k = ((x >> 4) * 7 + (y >> 4) * 11) % 5; return (k < 2 && a === 8) || (k > 1 && k < 4 && b === 8) || (k === 4 && a + b === 16) ? hex('e8c860') : Math.hypot(a - 8, b - 8) < 2.4 ? hex('f0e8c0') : ramp(['0c3828', '18583c'], n(x, y, 6)); });
+def('keycap', (x, y, n) => { const e = Math.min(x, y, 63 - x, 63 - y); return e < 5 ? hex('8c8878') : e < 8 ? hex('fcf8ec') : ramp(['d0ccb8', 'ece8d8'], .5 + (n(x, y, 4) - .5) * .5); });
+def('cloudtop', (x, y, n) => ramp(['b8a0d0', 'e8c8d8', 'fff4e8'], (n(x, y, 3, 3, 4) - .2) * 1.6));
+def('sunny', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5), a = Math.atan2(y - 31.5, x - 31.5); return d < 17 ? glow(hex('fff0a0')) : d < 22 + 7 * Math.cos(a * 10) ? glow(hex('f8a838')) : HOLE; });
+def('moony', (x, y, n) => Math.hypot(x - 31.5, y - 31.5) < 28 ? glow(ramp(['9098b8', 'd8e0f0', 'fcfcff'], n(x, y, 5))) : HOLE);
+def('ring', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); return glow([255, 255, 255].map(v => v * Math.max(0, 1 - Math.abs(d - 27) / 3.4))); });
+def('drop', (x, y) => { const w = 9 * Math.sin(Math.PI * Math.min(1, (y + 6) / 72)) ** .7 * (y / 64); return Math.abs(x - 32) > w ? HOLE : glow(Math.abs(x - 30) < 2 && y > 26 ? hex('ffffff') : hex(y > 44 ? 'a8dcff' : '5898d8')); });
+def('petals', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5), a = Math.atan2(y - 31.5, x - 31.5); return d > 31 * (.62 + .38 * Math.abs(Math.cos(a * 4))) ? HOLE : ramp(['fff0a0', 'f070a0', '9030a0'], d / 32); });
+
 live('sign', 4, 2, 255); live('clock', 2, 2, 128); live('news', 3, 2, 128); live('glass', 4, 2, 255); live('ticket', 1, 1, 128); live('board', 3, 2, 128); live('plate', 2, 1, 128);
 
 function quantise(img) { // median cut to 16 colours, alpha codes untouched
@@ -125,7 +139,7 @@ export function tiles(img, cols, rows, code, put) { const W = cols * S; for (let
 export async function paintAll(rest) {
   const out = new Uint8Array(S * S * 4 * layers); let k = 0, t = performance.now(); const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
   for (const J of jobs) {
-    if (J.fn) { const o = out.subarray(k * S * S * 4, (k + 1) * S * S * 4), n = noiser(k * 13 + 41), r = rng(k + 733); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const c = J.fn(x, y, n, r); o.set([c[0], c[1], c[2], c[3] ?? 128], (y * S + x) * 4); } if (!['white', 'light', 'halo', 'shade', 'starry'].some(q => TEX[q] === k)) quantise(o); k++; }
+    if (J.fn) { const o = out.subarray(k * S * S * 4, (k + 1) * S * S * 4), n = noiser(k * 13 + 41), r = rng(k + 733); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const c = J.fn(x, y, n, r); o.set([c[0], c[1], c[2], c[3] ?? 128], (y * S + x) * 4); } if (!['white', 'light', 'halo', 'shade', 'starry', 'ring'].some(q => TEX[q] === k)) quantise(o); k++; }
     else { if (J.paint) { cv.width = J.cols * S; cv.height = J.rows * S; J.paint(g, cv.width, cv.height); tiles(g.getImageData(0, 0, cv.width, cv.height).data, J.cols, J.rows, J.code, (i, o) => { quantise(o); out.set(o, (k + i) * S * S * 4); }); } k += J.cols * J.rows; }
     if (performance.now() - t > 60) { await rest(k / layers); t = performance.now(); }
   }
