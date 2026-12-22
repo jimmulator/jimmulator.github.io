@@ -23,4 +23,8 @@ Take things apart for materials, make tools and weapons, light fires to make cam
 
 ## Tests
 
-`node test/rules.mjs <part>` plays the rules without a page: fight handling focus wake hook glide line craft fall mate. `node test/vr.mjs <iwer.min.js>` plays the first minutes by hand in Meta's WebXR emulator, `node test/menu.mjs` goes in from the menu and back, `node test/look.mjs <folder>` takes stills, `node test/film.mjs` films the channel. Run `node test/version.mjs` before every release.
+`node test/rules.mjs <part>` plays the rules without a page: fight danger radio handling focus wake hook glide line craft fall mate. `node test/vr.mjs <iwer.min.js>` plays the first minutes by hand in Meta's WebXR emulator, `node test/menu.mjs` goes in from the menu and back, `node test/look.mjs <folder>` takes stills, `node test/film.mjs` films the channel. Run `node test/version.mjs` before every release.
+
+**Danger.** `WAY` at the top of `js/world.js` holds how each enemy fights. A hunter gathers itself while turning with you, then leaps in a straight line, so stepping aside beats it and backing away does not; in a pack they take turns and go round you, and one that finds you tells the others. A caretaker warns you if you stand in front of it, hits for two hearts, and throws a slow bolt down the line its eye draws. Neither can be staggered again for a moment after a stagger. `rules.mjs danger` prints how long someone lasts who stands still, only runs, or fights well.
+
+**Hands.** In the headset nothing rides on your hands or in front of you. The radio is on the left hip, the backpack behind either shoulder, hearts show when you lift the left wrist or when they change, and bolts are counted on the gun. `coach()` in `js/main.js` teaches one control at a time and stops once you have used it. The voice calls less and less until you answer it; after that it only speaks up when you reach somewhere new or ask it.

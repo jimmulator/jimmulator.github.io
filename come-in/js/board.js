@@ -22,6 +22,8 @@ function rows(G, ui) {
 const per = ui => ui.tab !== 2 ? 7 : ui.perks ? 6 : 8; // all eight skills fit on one page, a little closer together
 export function chosen(G, ui) { const L = rows(G, ui), k = ui.tab + (ui.perks ? 'p' : ''); ui.sel ||= {}; let i = L.findIndex(r => r.id === ui.sel[k]); if (i < 0 && L.length) { i = 0; ui.sel[k] = L[0].id; } return { L, i, k, id: L[i]?.id }; }
 export function choose(G, ui, d, page) { const { L, i, k } = chosen(G, ui), n = per(ui); if (!L.length) return; const j = page ? Math.max(0, Math.min(Math.ceil(L.length / n) - 1, Math.floor(i / n) + d)) * n : Math.max(0, Math.min(L.length - 1, i + d)); ui.sel[k] = L[j].id; }
+// What is in the pack, as things you can take out of it: { id, name, n, on, use }.
+export function pack(G) { return [...Object.keys(GOODS).filter(k => G.items[k] > 0).map(k => ({ id: k, name: GOODS[k][0], n: G.items[k], on: k === 'water' || k === 'tin' || (k === 'bandage' && G.p.hp < G.max), use: () => k === 'cell' ? 'Hold it near a lift' : k === 'canopy' ? 'Make a glider with it' : G.consume(k) ? '' : 'You are not hurt' })), ...G.tools.map(t => ({ id: t, tool: true, name: t === 'hands' ? 'Empty hands' : TOOLS[t].name, n: t === 'bomb' ? G.bombs : 0, on: true, held: G.tool === t, use: () => { G.tool = t; return ''; } }))]; }
 // What the one button does: { label, on, go }.
 export function deed(G, ui) {
   const { id } = chosen(G, ui); if (!id) return null;
