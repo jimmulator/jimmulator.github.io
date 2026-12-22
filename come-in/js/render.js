@@ -74,8 +74,8 @@ void main(){
   o = vec4(c * uFade, 1.);
 }`;
 const OVL = COMMON + `
-precision mediump sampler2D; in vec2 vP; uniform sampler2D uI; uniform vec2 uRes; out vec4 o;
-void main(){ vec2 p = vec2(vP.x, 1. - vP.y) * uRes, f = fract(p) - .5, w = max(fwidth(p), 1e-4), k = clamp((abs(f) - (.5 - w * .5)) / w, 0., .5) * sign(f); o = texture(uI, (floor(p) + .5 + k) / uRes); }`;
+precision mediump sampler2D; in vec2 vP; uniform sampler2D uI; out vec4 o;
+void main(){ o = texture(uI, vec2(vP.x, 1. - vP.y), -.5); }`;
 
 export class Renderer {
   constructor(canvas) {
@@ -111,7 +111,7 @@ export class Renderer {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.bindRenderbuffer(gl.RENDERBUFFER, t.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.rb); return this.targets[i] = t;
   }
-  canvasTex(cv, old) { const gl = this.gl, t = old || gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; }
+  canvasTex(cv, old) { const gl = this.gl, t = old || gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.generateMipmap(gl.TEXTURE_2D); return t; }
 
   // view: { pos, world (camera matrix), proj }. centre: view matrix between the eyes.
   draw(i, view, centre, scene, density) {

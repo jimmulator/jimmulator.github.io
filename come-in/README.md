@@ -13,13 +13,13 @@ Take things apart for materials, make tools and weapons, light fires to make cam
 | Fire, strike | Right trigger, or swing | Click |
 | Steady a gun | Both hands on it | Right click |
 | Slow time | Hold B, trigger marks parts | Hold F, click parts |
-| Make things, stats, map | X | Tab |
+| Menu: make, pack, you, map, help | X, then point, or left stick and trigger | Tab, then click, or arrows and Enter |
 | Next tool, reload | Y, left trigger | Wheel, R |
 | Send your companion | Grip and point far off | Hold G |
 
 ## How it is put together
 
-`js/height.js` the land, `js/land.js` the giants and everything built, `js/lights.js` the old lamps, `js/grow.js` grass and trees, `js/game.js` the rules, `js/world.js` who sees, hears and hits whom, `js/mind.js` how your companion thinks (it plans in a copy of the world, using only what it has seen), `js/lines.js` everything it says, `js/scene.js` puts the picture together, `js/main.js` hands, eyes and words. `sound/letters.mp3` is a synthetic voice reading the alphabet, so the radio can spell any name. (`js/game.js` and `js/lines.js` spoil things.)
+`js/ui.js` panels and lettering, `js/board.js` the menu: every page is a list, the chosen thing and one button. Nothing on a panel is smaller than about one degree across the eye. Lettering is Overpass (`font/`, SIL Open Font License). `js/height.js` the land, `js/land.js` the giants and everything built, `js/lights.js` the old lamps, `js/grow.js` grass and trees, `js/game.js` the rules, `js/world.js` who sees, hears and hits whom, `js/mind.js` how your companion thinks (it plans in a copy of the world, using only what it has seen), `js/lines.js` everything it says, `js/scene.js` puts the picture together, `js/main.js` hands, eyes and words. `sound/letters.mp3` is a synthetic voice reading the alphabet, so the radio can spell any name. (`js/game.js` and `js/lines.js` spoil things.)
 
 ## Tests
 
