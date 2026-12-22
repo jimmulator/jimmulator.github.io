@@ -70,6 +70,21 @@ const MAKE = {
   ollec: () => MAKE.cello().reverse(),
   niks: () => MAKE.skin().reverse(),
   hsurb: () => { let p = 0; return sample(1.8, (t, R) => { const x = R() * 2 - 1, v = x - p * .85; p = x; return v * Math.exp(-t * 3.2); }).reverse(); },
+  // Penny Row: a concertina, a tin whistle, a mandolin, a bass made from a washtub, spoons, a washboard, a boot on
+  // planks, a bottle, the sea, and a pencil that hisses at the pitch it means. Then a viola and a horn to ink it in.
+  squeeze: () => { const a = held([[1, .5], [2, .6], [3, .55], [4, .3], [5, .34], [6, .16], [7, .18], [9, .1]], .012, .03), f = Math.round(C4 * 6 + 2) / 3; return a.map((v, i) => { const w = TAU * f * i / SR; return v + .35 * Math.sin(w) + .2 * Math.sin(2 * w) + .12 * Math.sin(3 * w); }); },
+  tinny: () => held([[1, 1], [2, .4], [3, .1], [4, .06]], .07, .16),
+  mando: () => { const a = string(1.1, .993, .9), b = string(1.1, .991, .8); return a.map((v, i) => { const j = i * 1.004, m = Math.floor(j), u = j - m; return v + (m + 1 < b.length ? b[m] * (1 - u) + b[m + 1] * u : 0); }); },
+  tub: () => { const d = string(.8, .985, .25); return d.map((v, i) => { const t = i / SR; return Math.tanh(1.5 * (v + .5 * Math.sin(TAU * C4 * t) * Math.exp(-t * 6) + .25 * Math.sin(TAU * 2 * C4 * t) * Math.exp(-t * 9))); }); },
+  spoons: () => struck(.09, [[6.1, .6, 60], [9.7, .5, 75], [14.3, .4, 95]]),
+  washboard: () => { let p = 0; return sample(.13, (t, R) => { const x = R() * 2 - 1, v = x - p * .9; p = x; return v * (.25 + .75 * ((t * 90) % 1 < .3)) * Math.sin(Math.PI * t / .13); }); },
+  planks: () => sample(.3, (t, R) => Math.tanh(1.5 * (Math.sin(TAU * (74 * t + 1.1 * (1 - Math.exp(-t * 50)))) * Math.exp(-t * 15) + .4 * Math.sin(TAU * 187 * t) * Math.exp(-t * 28) + (R() - .5) * .5 * Math.exp(-t * 80)))),
+  clack: () => sample(.16, (t, R) => Math.tanh(1.6 * ((R() - .5) * 1.5 * Math.exp(-t * 34) + Math.sin(TAU * 310 * t) * Math.exp(-t * 40) + .4 * Math.sin(TAU * 742 * t) * Math.exp(-t * 55)))),
+  bottle: () => struck(.5, [[4.02, .7, 11], [7.31, .3, 18], [11.9, .15, 30]]),
+  sea: () => { let y = 0, z = 0; return sample(4.5, (t, R) => { y += ((R() * 2 - 1) - y) * .25; z += (y - z) * (.1 + .5 * Math.sin(Math.PI * t / 4.5) ** 2); return z * Math.sin(Math.PI * t / 4.5) ** 2; }); },
+  pencil: () => { let y = 0, p = 0; return sample(3, (t, R) => { const x = R() * 2 - 1, h = x - p; p = x; y += (x - y) * .012; const s = Math.abs(Math.sin(Math.PI * 7 * t)) ** .7; return s * (Math.sin(TAU * C4 * t) * y * 9 + Math.sin(TAU * 2 * C4 * t) * y * 4 + h * .09); }); },
+  viola: () => held(Array.from({ length: 13 }, (_, i) => [i + 1, [1, .8, .7, .5, .55, .3, .2, .22, .14, .1, .08, .06, .05][i]]), .13, .03),
+  horn: () => held([[1, 1], [2, .55], [3, .3], [4, .14], [5, .06]], .03, .02),
   // The inn: a music box on the shelf over the fire, and something low and wooden that breathes.
   shelf: () => { const d = struck(5, [[1, .8, 1], [2.004, .1, 2.2], [4.02, .14, 5], [7.9, .05, 16]]), R = rng(27); for (let i = 0; i < 70; i++) d[i] += (R() - .5) * .16 * (1 - i / 70); return d; },
   oak: () => held([[1, 1], [2, .35], [3, .28], [4, .06], [5, .07]], .012, .03),
@@ -350,4 +365,70 @@ const peel = () => {
   return record({ bpm: 140, bars: 16, seed: 31, echo: .5, feed: .08, room: .18, loud: .135, kit: ['whistle', 'reed', 'lowreed', 'linen', 'tines', 'cello', 'block', 'skin', 'brush', 'knife', 'senit', 'ollec', 'niks', 'hsurb'] }, write);
 };
 
-export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true } };
+// ---- Penny Row. "row": a hornpipe with a limp for a harbor nobody finished drawing. 36 bars of four at 96, which is 90 seconds.
+// One voice has only been sketched: a pencil hisses where it should be, and leaves bits out. In the middle it has the tune, so
+// there the band plays round a gap. `whole` is after the ink has run in, and that voice is a viola and a horn.
+// Bars 0 the band sits down, 4 the hornpipe, 12 again with the whistle, 20 the gap, 28 the hornpipe.
+const rC = [48, [60, 64, 67]], rC7 = [48, [58, 64, 67]], rCG = [43, [60, 64, 67]], rF = [41, [57, 60, 65]], rFm = [41, [56, 60, 65]], rG = [43, [59, 62, 65]], rDm = [38, [57, 62, 65]], rAm = [45, [57, 60, 64]], rEm = [40, [55, 59, 64]], rD7 = [38, [54, 60, 62]];
+const PIER = [rC, rC, rF, rC, rDm, rG, rC, rG, rC, rC7, rF, rFm, rCG, rG, rC, rC], GAP = [rAm, rAm, rEm, rEm, rF, rF, rC, rG, rAm, rAm, rD7, rD7, rF, rFm, rCG, rG];
+const HORNPIPE = [[0, 72, .5], [.5, 76, .5], [1, 79, 1], [2, 84, .5], [2.5, 83, .5], [3, 79, 1], [4, 81, .5], [4.5, 84, .5], [5, 81, .5], [5.5, 77, .5], [6, 79, 1], [7, 76, 1], [8, 77, .5], [8.5, 81, .5], [9, 77, .5], [9.5, 74, .5], [10, 71, .5], [10.5, 74, .5], [11, 79, 1], [12, 76, 1], [13, 72, 1], [14, 74, 1.5], [15.5, 71, .5], [16, 72, .5], [16.5, 76, .5], [17, 79, 1], [18, 82, 1], [19, 84, 1], [20, 81, 1], [21, 84, 1], [22, 80, 1], [23, 77, 1], [24, 79, .5], [24.5, 76, .5], [25, 72, 1], [26, 74, .5], [26.5, 77, .5], [27, 71, 1], [28, 72, 2.5]];
+const HOUSE = [[0, 84, 3], [3, 83, 1], [4, 79, 3], [7, 76, 1], [8, 81, 2], [10, 77, 1], [11, 81, 1], [12, 79, 2], [14, 74, 2], [16, 76, 3], [19, 84, 1], [20, 81, 2], [22, 78, 1], [23, 81, 1], [24, 84, 2], [26, 80, 2], [28, 79, 2], [30, 77, 1], [31, 74, 1]], UNDER = [[0, 64, 4], [4, 65, 2], [6, 67, 2], [8, 69, 2], [10, 67, 2], [12, 67, 2], [14, 65, 2], [16, 64, 2], [18, 70, 2], [20, 69, 2], [22, 68, 2], [24, 67, 2], [26, 65, 2], [28, 64, 3.5]];
+const harbor = whole => () => {
+  const { at, write } = score(36, 4), R = rng(1913);
+  // Everything on the second half of a beat comes late, and nobody is late by the same amount.
+  const limp = q => q % 1 === .5 ? q + .13 : q;
+  const band = (bar, chords, g = 1) => chords.forEach(([root, hand], c) => { const T = bar * 4 + c * 2, alt = chords[c - 1] && chords[c - 1][0] === root ? (root > 43 ? -5 : 7) : 0;
+    at(T, (d, t) => { d.hit('tub', t + R() * .015, .15 * g, { n: root + alt, d: .9, re: .3, pan: -.1, rv: .12 }); d.hit('planks', t, .08 * g, { rv: .15 }); });
+    at(T + 1, (d, t) => { hand.forEach((n, i) => { d.hit('squeeze', t, .036 * g, { n: n + (i ? 0 : 12), d: d.b * .42, at: .025, re: .09, loop: 1, lp: 2400, pan: .35, rv: .2 }); d.hit('mando', t + i * .013, .055 * g, { n: n + 12, d: .35, re: .12, pan: -.5, rv: .15 }); }); d.hit('spoons', t, .05 * g, { pan: .6, rv: .15 }); });
+    at(T + limp(1.5), (d, t) => d.hit('washboard', t, .035 * g, { pan: .55, rv: .1 })); if (c % 4 === 3) at(T + limp(.5), (d, t) => d.hit('spoons', t, .035 * g, { rate: 1.1, pan: .6, rv: .15 })); });
+  const pluck = (bar, notes, g = 1, up = 0) => { for (const [q, n, l] of notes) at(bar * 4 + limp(q), (d, t) => { d.hit('mando', t + R() * .012, .2 * g, { n: n + up, d: Math.max(.6, l * d.b * 1.3), re: .25, pan: -.3, rv: .25 }); if (l >= 1.5) for (let i = 1; i < l * 6; i++) d.hit('mando', t + i * d.b / 6, .1 * g * (.8 + .3 * R()), { n: n + up, d: .2, re: .08, pan: -.3, rv: .2 }); }); };
+  const blow = (bar, notes, k, g = 1, up = 0, o = {}) => { for (const [q, n, l] of notes) { const Q = limp(q), L = limp(q + l) - Q; at(bar * 4 + Q, (d, t) => { const s = L * d.b * .9; d.hit(k, t, .1 * g, { n: n + up, d: s, at: Math.min(.035, s * .3), re: Math.min(.1, s * .35), loop: 1, rv: .28, ...o }); }); } };
+  // The line somebody meant to come back to.
+  const line = (bar, notes, g = 1, up = 0) => { for (const [q, n, l] of notes) { if (whole) at(bar * 4 + q, (d, t) => { const s = l * d.b * .98, o = { d: s, re: Math.min(.2, s * .3), loop: 1, rv: .4 }; d.hit('viola', t, .1 * g, { n: n + up, at: .1, lp: 3200, pan: .12, ...o }); d.hit('horn', t, .1 * g, { n: n + up - (n + up > 74 ? 12 : 0), at: .07, lp: 1800, pan: -.15, ...o }); }); else if ((q * 7 + n) % 5 > .5) at(bar * 4 + q, (d, t) => { const s = l * d.b * (.55 + .4 * R()); d.hit('pencil', t, .34 * g, { n: n + up, d: s, at: .03, re: .03, loop: 1, off: Math.floor(R() * 14) / 7, pan: .12, rv: .1 }); }); } };
+  band(0, [rC, rC, rF, rC, rC, rC, rG, rG], .85); blow(0, [[2, 79, .5], [2.5, 76, .5], [3, 72, 1], [10, 79, .5], [10.5, 81, .5], [11, 83, 1], [14, 74, .5], [14.5, 77, .5], [15, 71, 1]], 'squeeze', .8, 0, { pan: .3 }); line(2, [[0, 64, 2], [2, 67, 2], [4, 65, 4]]);
+  band(4, PIER); blow(4, HORNPIPE, 'squeeze', 1, 0, { pan: .25 }); pluck(4, HORNPIPE.filter(e => e[0] % 4 === 0), .6); line(4, UNDER);
+  band(12, PIER); blow(12, HORNPIPE, 'tinny', 1.05, 12, { pan: -.05 }); blow(12, HORNPIPE, 'squeeze', .55, 0, { pan: .3 }); line(12, UNDER, 1.05); for (const q of [59, 79]) at(q, (d, t) => d.hit('bottle', t, .05, { pan: .7, rv: .3 }));
+  // The gap. The band is quieter here, and polite about it.
+  band(20, GAP, whole ? .8 : .7); line(20, HOUSE, whole ? 1.3 : 1.25); if (whole) { line(20, HOUSE.map(([q, n, l]) => [q, n - 12, l]), .6); GAP.forEach(([, hand], c) => at(80 + c * 2, (d, t) => hand.forEach((n, i) => d.hit('viola', t, .025, { n: n + (i ? 0 : 12), d: 2.1 * d.b, at: .2, re: .3, loop: 1, lp: 1500, pan: i - 1, rv: .4 })))); } pluck(20, [[2, 76, .5], [2.5, 79, .5], [6, 71, .5], [6.5, 76, .5], [14.5, 71, .5], [18, 72, .5], [18.5, 76, .5], [30.5, 71, .5]], .5);
+  band(28, PIER, 1.05); blow(28, HORNPIPE, 'squeeze', 1, 0, { pan: .25 }); blow(28, HORNPIPE.filter(e => e[0] >= 16), 'tinny', .9, 12, { pan: -.05 }); pluck(28, HORNPIPE, .6); line(28, UNDER, 1.1); if (whole) line(28, UNDER, .5, 12); at(143, (d, t) => d.hit('bottle', t, .06, { pan: .7, rv: .3 }));
+  // Finished, there is a sea. Unfinished, somebody is still shading it.
+  for (let q = 0; q < 144; q += whole ? 8 : 12) at(q + 1, (d, t) => whole ? d.hit('sea', t, .09, { pan: q % 16 ? .5 : -.5, rv: .3 }) : [0, 1, 2, 3, 4].forEach(i => d.hit('washboard', t + i * .17, .014, { rate: i % 2 ? .62 : .7, pan: -.8 + i * .1, rv: .1 })));
+  return record({ bpm: 96, bars: 36, seed: 19, echo: .75, feed: .15, room: .32, loud: whole ? .1 : .085, kit: ['squeeze', 'tinny', 'mando', 'tub', 'spoons', 'washboard', 'planks', 'bottle', ...(whole ? ['viola', 'horn', 'sea'] : ['pencil'])] }, write);
+};
+
+// "draft": the fight on the pier, laid out as "fight" is. The game plays each phrase again, quietly, under the next one, so every
+// phrase shares its chords with its neighbours, beat for beat, and their tunes never sit a semitone apart. 8 goes round to 1.
+const kCm = [48, [60, 63, 67, 72]], kFm = [41, [60, 65, 68, 72]], kEb = [51, [58, 63, 67, 70]], kAb = [44, [60, 63, 68, 72]], kGm = [43, [58, 62, 67, 70]], kBb = [46, [58, 62, 65, 70]], kDb = [49, [56, 61, 65, 68]], kCm7 = [48, [58, 63, 67, 70]], kFm6 = [38, [56, 60, 65, 68]];
+const DRAFT = [
+  { chords: [kCm, kFm, [48, [55, 60, 63, 67, 72]]], lead: [[0, 72, .5], [.5, 75, .5], [1, 79, 1], [2, 84, .5], [2.5, 82, .5], [3, 79, 1], [4, 80, 1], [5, 77, .5], [5.5, 80, .5], [6, 79, 2]] },
+  { chords: [kEb, kAb, [44, [55, 60, 63, 68, 72]]], lead: [[0, 87, 1.5], [1.5, 84, .5], [2, 82, 1], [3, 79, .5], [3.5, 82, .5], [4, 84, 1], [5, 80, .5], [5.5, 84, .5], [6, 87, 2]] },
+  { chords: [kGm, kFm, [41, [56, 60, 63, 65, 72]]], lead: [[0, 70, .5], [.5, 79, .5], [1, 82, 1.5], [2.5, 79, .5], [3, 74, .5], [3.5, 77, .5], [4, 80, 1], [5, 84, .5], [5.5, 80, .5], [6, 84, 2]] },
+  { chords: [kBb, kDb, [46, [56, 58, 63, 65, 70]]], lead: [[0, 86, 1], [1, 82, .5], [1.5, 77, .5], [2, 74, 1], [3, 77, .5], [3.5, 82, .5], [4, 85, 1], [5, 80, .5], [5.5, 77, .5], [6, 80, 2]] },
+  { chords: [kEb, kAb, [51, [58, 63, 65, 67, 70]]], wide: 1, lead: [[0, 79, 3], [3, 77, 1], [4, 75, 1], [5, 72, 1], [6, 87, 2]] },
+  { chords: [kCm7, kFm, [48, [58, 60, 63, 67, 70]]], wide: 1, lead: [[0, 84, 2], [2, 82, 1], [3, 79, 1], [4, 80, 1.5], [5.5, 77, .5], [6, 79, 2]] },
+  { chords: [kAb, kFm6, [44, [60, 63, 65, 68, 72]]], lead: [[0, 84, .5], [.5, 87, .5], [1, 84, .5], [1.5, 80, .5], [2, 75, 1], [3, 72, .5], [3.5, 75, .5], [4, 77, .5], [4.5, 80, .5], [5, 84, 1], [6, 84, 2]] },
+  { chords: [kFm, kFm6, [43, [56, 60, 62, 65, 67]]], lead: [[0, 80, .5], [.5, 84, .5], [1, 89, 1], [2, 87, .5], [2.5, 84, .5], [3, 77, 1], [4, 86, 1], [5, 84, .5], [5.5, 80, .5], [6, 86, 2]] },
+];
+const draft = () => {
+  const { at, write } = score(16, 4), R = rng(1899), KIT = { p: ['planks', .3, 0], s: ['spoons', .16, .4], w: ['washboard', .11, -.5], b: ['bottle', .09, .7], c: ['clack', .2, .05] };
+  DRAFT.forEach(({ chords, lead, wide }, p) => {
+    const T = p * 8, spans = [[0, 4], [4, 2], [6, 2]], add = (q, fn) => at(T + q, fn), stop = (d, q, len) => Math.min(len, 7.9 - q) * d.b, odd = p & 1;
+    // Neighbouring phrases leave room for each other: one hits where the other rests.
+    const lines = wide ? ['P.......P.......P.....P.P', '......s.......s.....s....', 'w...w...w...w...w...w...'] : odd ? ['P..P....P..P....P..P....P', '....C.......C.......C.s.C', '..w...w...w...w...w...w.', '......b.......b.........'] : ['P.....P.P.....P.P.....P.P', '....C..s....C..s....C...C', 'w.w.w.w.w.w.w.w.w.w.w.w.'];
+    for (const line of lines) [...line].forEach((ch, i) => { const v = KIT[ch.toLowerCase()]; if (v) add(i / 4, (d, t) => d.hit(v[0], t, v[1] * (ch === ch.toLowerCase() ? .6 : 1) * (.92 + .16 * R()), { pan: v[2], rv: .08 })); });
+    spans.forEach(([q0, len], c) => { const [root, hand] = chords[c], land = c === 2;
+      if (land) { add(q0, (d, t) => { const s = stop(d, q0, 2), o = { d: s, re: .14, loop: 1, rv: .12 }; d.hit('tub', t, .2, { n: root, d: .75, re: .2 }); d.hit('horn', t, .08, { n: root, at: .015, ...o }); hand.forEach((n, i) => { const pan = (i / 4 - .5) * 1.4; d.hit('squeeze', t, .055, { n, at: .015, lp: 3600, pan, ...o }); d.hit('viola', t, .035, { n, at: .03, pan: -pan, ...o }); }); });
+        for (let i = 0; i < 11; i++) add(q0 + i / 6, (d, t) => hand.slice(2).forEach(n => d.hit('mando', t, i ? .035 : .09, { n: n + 12, d: .2, re: .06, pan: -.4 }))); return; }
+      for (let i = 0; i < len; i++) add(q0 + i, (d, t) => d.hit('tub', t, .19, { n: root + (i % 2 ? (root > 46 ? -5 : 7) : 0), d: d.b * .8, re: .1, rv: .05 }));
+      if (wide) add(q0, (d, t) => hand.forEach((n, i) => { const o = { d: len * d.b * .97, at: .05, re: .12, loop: 1, rv: .15 }; d.hit('viola', t, .05, { n, pan: (i - 1.5) * .45, ...o }); d.hit('squeeze', t, .028, { n, lp: 1800, pan: (1.5 - i) * .4, ...o }); }));
+      else for (let i = 0; i < len; i++) add(q0 + i + .5, (d, t) => hand.forEach((n, j) => { d.hit('squeeze', t, .05, { n, d: d.b * .3, at: .01, re: .06, loop: 1, lp: 3200, pan: .3 + j * .1, rv: .08 }); d.hit('mando', t + j * .008, .07, { n: n + 12, d: .22, re: .08, pan: -.5, rv: .08 }); }));
+      // The pencil keeps up as best it can.
+      for (let i = odd ? 1 : 0; i < len * 4; i += wide ? 4 : 2) add(q0 + i / 4, (d, t) => d.hit('pencil', t, .07, { n: hand[(i >> 1) % 4] + 12, d: d.b * .2, at: .004, re: .02, loop: 1, off: .03, pan: i % 4 ? .8 : -.8 })); });
+    for (const [q, n, len] of lead) add(q, (d, t) => { const s = stop(d, q, len * .92), o = { d: s, re: Math.min(.1, s * .3), loop: 1, rv: .12 };
+      if (wide) { d.hit('viola', t, .2, { n, at: .04, pan: .1, ...o }); d.hit('horn', t, .15, { n: n - 12, at: .04, pan: -.2, ...o }); d.hit('tinny', t, .05, { n: n + 12, at: .04, pan: .3, ...o }); }
+      else { d.hit('squeeze', t, .17, { n, at: .012, lp: 5000, pan: odd ? .25 : -.1, ...o }); d.hit(odd ? 'tinny' : 'horn', t, odd ? .11 : .1, { n: n + (odd ? 12 : -12), at: .015, pan: odd ? -.25 : .1, ...o }); d.hit('mando', t, .14, { n, d: Math.min(s, .7), re: Math.min(.15, s * .4), pan: -.4 }); } });
+  });
+  return record({ bpm: 140, bars: 16, seed: 23, echo: .5, feed: .08, room: .17, loud: .13, kit: ['squeeze', 'tinny', 'mando', 'tub', 'spoons', 'washboard', 'planks', 'bottle', 'pencil', 'viola', 'horn', 'clack'] }, write);
+};
+
+export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true }, row: { make: harbor(false), loop: true }, 'row-whole': { make: harbor(true), loop: true }, draft: { make: draft, loop: true } };
