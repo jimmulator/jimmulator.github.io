@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Dead Letter</title>
+<link rel="icon" href="icon.png">
+<meta name="description" content="A dreamlike platform game for Quest VR and ordinary screens, in the style of the late-1990s Nintendo 64. Run and jump as Pim, a small paper courier, while your own ghostly hands move whatever is asleep.">
+<style>
+html,body{margin:0;height:100%;background:#1c1848;color:#fcf4e0;overflow:hidden;touch-action:none;font:16px/1.4 "Trebuchet MS",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:12px}
+#load b{font-size:min(9vw,54px);color:#fcf4e0}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="root"></div>
+<div id="load"><b>Dead Letter</b><span id="say">Opening the post</span></div>
+<script type="module">
+// Browsers hold on to old files for a while. If there is a newer version, fetch all of it before starting, never half.
+try { const r = await fetch('version.json', { cache: 'no-store' }), { v, files } = await r.json(); if (localStorage.deadletterVersion !== v) { await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); localStorage.deadletterVersion = v; } } catch {}
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+try {
+  const { boot, dress } = await import('./js/main.js'), host = { canvas: $('c'), root: $('root'), session: null, say: t => { $('say').textContent = t; }, take: () => $('load')?.remove(), home: () => { location.href = '../'; } }; host.dress = d => dress(host, d);
+  let granted = false; navigator.xr?.addEventListener?.('sessiongranted', () => { granted = true; window.DLenter?.(); });
+  const game = await boot(host); window.DLenter = game.enter; window.READY = true; if (q.has('app') || granted) game.enter();
+} catch (e) { console.error(e); $('say') ? $('say').textContent = 'Could not start: ' + e.message : 0; }
+</script>
+</body>
+</html>
