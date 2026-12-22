@@ -122,6 +122,8 @@ CAMPS.forEach(([x, z], i) => { const y = S.base(x, z); build(NEAR, x, z, 40, () 
   DOORS.push({ id: 'adit', ax: 'x', x: 1023.6, z: 640, y: 11, w: 5, h: 7, side: -1, open: false }, { id: 'sidings', ax: 'x', x: 1364.4, z: 1096, y: 16, w: 3.5, h: 5, side: 1, open: false }, { id: 'well', x: 1512, z: 1119.6, y: 16, w: 3.5, h: 5, side: -1, open: false }); BOXES.push({ kind: 'chest', x: 780, y: 14.05, z: 1102, yaw: 0 }); giants({ ...kit, road });
   // The floors that want one line (tiles.js): pale plates let into the ground, each with its marks, and the gate they lift.
   for (const f of FLOORS) { if (f.gate) DOORS.push({ id: f.id, ...f.gate, y: f.y, open: false, by: 'walk' }); make(NEAR, f.x, f.z, 60, () => { const h = f.size / 2 - .12; for (const t of f.tiles) { const g = Math.max(f.y, S.base(t.x, t.z)) + .05; block(t.x - h, g - .3, t.z - h, t.x + h, g, t.z + h, { tex: 'slab', top: 'slab', col: f.gate ? [.4, .4, .43] : [.62, .62, .66], rep: f.size, cut: 4, foot: -1e9 }); } }); }
+  // Two halls that use the rules of the giants beside them: light.js and weigh.js.
+  DOORS.push({ id: 'lens', ax: 'x', x: 560.5, z: 640, y: 14, w: 4.5, h: 9, side: -1, open: false, by: 'eye' }, { id: 'foundry', ax: 'x', x: 879.5, z: 640, y: 11, w: 4.5, h: 5, side: 1, open: false, by: 'weigh' });
   // The calls (calls.js): the gate, and something solid where the horn and the stones stand.
   for (const q of CALLS) { DOORS.push({ id: q.id, y: q.y, ...q.gate, open: false, by: 'call' }); for (const b of [q.horn, ...q.bells.filter(b => b.look === 'post')]) S.put({ x0: b.x - .3, x1: b.x + .3, z0: b.z - .3, z1: b.z + .3, y0: q.y, y1: q.y + 1.8 }); }
   // The ways up that move to a beat (beats.js): a ramp, landings that stay, and a box for every slab that slides.
