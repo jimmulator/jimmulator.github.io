@@ -9,7 +9,7 @@ export class Sound {
     const ir = cx.createBuffer(2, cx.sampleRate * 1.6 | 0, cx.sampleRate), R = rng(5); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.exp(-i / cx.sampleRate * 3.6); } this.verb = cx.createConvolver(); this.verb.buffer = ir; const w = cx.createGain(); w.gain.value = .3; this.verb.connect(w).connect(this.out); this.sfx = this.make(); if (this.want) this.play(this.want);
     this.air = this.one('air', .0, 1, true); // the sleeper, breathing underneath everything
   }
-  stop() { this.cx?.close().catch(() => {}); this.cx = null; this.tape = null; this.sfx = null; this.cur = null; this.wet = null; }
+  stop() { this.cx?.close().catch(() => {}); this.cx = null; this.tape = null; this.sfx = null; this.cur = this.tag = null; this.wet = null; }
   hush(on) { if (this.cx) (on ? this.cx.suspend() : this.cx.resume()).catch(() => {}); }
   buf(sec, fn) { const n = Math.round(sec * SR), b = this.cx.createBuffer(1, n, SR), d = b.getChannelData(0), R = rng(n + 7); for (let i = 0; i < n; i++) d[i] = clamp(fn(i / SR, R), -1, 1); return b; }
   make() {
@@ -31,11 +31,11 @@ export class Sound {
   drizzle(v) { if (!this.cx) return; this.wet ||= this.one('wet', 0, 1, true); this.wet?.gain.setTargetAtTime(v, this.cx.currentTime, .8); }
   breath(v) { this.air?.gain.setTargetAtTime(v, this.cx.currentTime, 1.2); }
   async play(name) {
-    this.want = name; if (!this.cx || this.cur === name) return; const cx = this.cx; let b = this.made[name]; if (!b) { try { const r = await fetch(new URL(`../music/${name}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); b = this.made[name] = await cx.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('music', name, e); return; } } if (this.want !== name || this.cx !== cx || this.cur === name) return;
-    this.cur = name; const o = SONGS[name], t = cx.currentTime, s = cx.createBufferSource(), g = cx.createGain(), old = this.tape; if (old) { old.g.gain.setTargetAtTime(0, t, .6); old.s.stop(t + 4); } s.buffer = b; if (o.loop) { s.loop = true; s.loopStart = o.from; s.loopEnd = o.to; } g.gain.setValueAtTime(old ? 0 : 1, t); g.gain.setTargetAtTime(1, t, .3); s.connect(g).connect(this.mg); s.start(0, o.from); this.tape = { s, g, t, from: o.from, len: o.loop ? o.to - o.from : 1e9 };
+    const rate = this.slow || 1, tag = name + rate; this.want = tag; if (!this.cx || this.tag === tag) return; const cx = this.cx; let b = this.made[name]; if (!b) { try { const r = await fetch(new URL(`../music/${name}.mp3`, import.meta.url)); if (!r.ok) throw Error(r.status); b = this.made[name] = await cx.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('music', name, e); return; } } if (this.want !== tag || this.cx !== cx || this.tag === tag) return;
+    this.cur = name; this.tag = tag; const o = SONGS[name], t = cx.currentTime, s = cx.createBufferSource(), g = cx.createGain(), old = this.tape; if (old) { old.g.gain.setTargetAtTime(0, t, .6); old.s.stop(t + 4); } s.buffer = b; s.playbackRate.value = rate; if (o.loop) { s.loop = true; s.loopStart = o.from; s.loopEnd = o.to; } g.gain.setValueAtTime(old ? 0 : 1, t); g.gain.setTargetAtTime(1, t, .3); s.connect(g).connect(this.mg); s.start(0, o.from); this.tape = { s, g, t, rate, from: o.from, len: o.loop ? o.to - o.from : 1e9 };
   }
   // How far into the piece we are, in its own seconds.
-  clock() { const k = this.tape; return k && this.cx ? k.from + (this.cx.currentTime - k.t) % k.len : 0; }
+  clock() { const k = this.tape; return k && this.cx ? k.from + (this.cx.currentTime - k.t) * k.rate % k.len : 0; }
   fetchAhead(name) { if (this.cx && !this.made[name]) fetch(new URL(`../music/${name}.mp3`, import.meta.url)).then(r => r.arrayBuffer()).then(b => this.cx.decodeAudioData(b)).then(b => this.made[name] = b).catch(() => {}); }
   volume(v) { this.mus = v; this.mg?.gain.setTargetAtTime(v * 1.1, this.cx.currentTime, .1); }
 }
