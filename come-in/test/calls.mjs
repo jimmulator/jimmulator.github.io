@@ -1,0 +1,12 @@
+// The horns and their stones: can each call be given back, by hand, and does a wrong note cost no more than that call? node test/calls.mjs
+import { CALLS, wanted, rounds, WAIT } from '../js/calls.js'; import { Game } from '../js/game.js'; import { S, DOORS } from '../js/land.js';
+let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', t); };
+for (const q of CALLS) {
+  const g = new Game(), p = g.p, s = g.songs[q.id], d = DOORS.find(d => d.id === q.id), said = []; g.say = (e, o) => said.push([e, o?.n]); ok(d?.by === 'call' && !d.open, `${q.id}: a gate, shut`); ok(new Set(q.tune).size === q.bells.length, `${q.id}: every stone is used`);
+  const at = (x, y, z) => { for (let r = 1.2; r < 3; r += .3) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a * .3927) * r, Z = z + Math.sin(a * .3927) * r; if (Math.abs(S.floor(X, Z, q.y + .5) - q.y) < .3 && S.room(X, Z, q.y + .4, q.y + 1.7)) { const o = [X, q.y + 1.6, Z], v = [x - X, y - o[1], z - Z], l = Math.hypot(...v), t = g.reach(o, v.map(c => c / l)); if (t && (t.kind === 'ring' || t.kind === 'again') && t.q === q) { p.x = X; p.z = Z; g.horns(1 / 60); return t; } } } };
+  const strike = n => { const b = q.bells[n], t = at(b.x, q.y + (b.look === 'weight' ? 2.5 : 1.3), b.z); if (t?.kind === 'ring' && t.n === n) { g.act(t); return true; } return false; };
+  Object.assign(p, { x: q.horn.x, y: q.y, z: q.horn.z + q.horn.face * 2, air: 0 }); ok(S.room(p.x, p.z, q.y + .4, q.y + 1.7), `${q.id}: room before the horn`); for (let i = 0; i < 60 * 4; i++) g.horns(1 / 60); ok(said.filter(e => e[0] === 'bell').map(e => e[1]).join() === q.tune.slice(0, q.from).join(), `${q.id}: it calls ${q.from} notes, then listens`);
+  ok(at(q.horn.x, q.y + 1.9, q.horn.z)?.kind === 'again', `${q.id}: it can be asked again`); const first = wanted(q, 0), wrong = q.bells.findIndex((_, i) => i !== first[1]); ok(strike(first[0]) && s.got === 1, `${q.id}: a stone is in reach`); strike(wrong); ok(s.got === 0 && s.round === 0 && !d.open, `${q.id}: a wrong note starts the call again`);
+  for (let r = 0; r < rounds(q); r++) { ok(!d.open, `${q.id}: call ${r + 1}, ${wanted(q, r).length} notes`); for (const n of wanted(q, r)) ok(strike(n), `${q.id}: strike ${n + 1}`); } ok(d.open && d.box.off, `${q.id}: the gate goes up`); delete g.say; new Game(JSON.parse(JSON.stringify(g.save()))); ok(d.open, `${q.id}: still up after a load`); new Game();
+}
+console.log(bad ? bad + ' failed' : 'all calls ok'); process.exit(bad ? 1 : 0);
