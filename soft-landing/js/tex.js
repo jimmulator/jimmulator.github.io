@@ -1,12 +1,32 @@
-// Plain stand-in textures. Real ones wait for a theme. Alpha: 0 = hole, 128 = lit by the world, 255 = glows.
-import { rng } from './math.js';
+// Halcyon's textures, painted in code: 64x64, few colours. Alpha: 0 = hole, 128 = lit by the world, 255 = gives its own light.
+import { clamp, lerp, rng, TAU } from './math.js';
+import { glyph, textW } from './ui.js';
 export const S = 64, TEX = {};
-const jobs = [], def = (n, f) => { TEX[n] = jobs.length; jobs.push(f); };
-def('white', () => [255, 255, 255, 128]);
-def('glow', () => [255, 255, 255, 255]);
-def('land', (x, y, r) => { const l = x < 2 || y < 2, c = (x >> 5) + (y >> 5) & 1 ? 150 : 132; return l ? [212, 214, 206, 128] : [c + r * 14, c + 8 + r * 14, c - 10 + r * 14, 128]; });
-def('way', (x, y, r) => { const l = (x < 3 || x > 60) || (Math.abs(x - 31.5) < 1.5 && y < 36); return l ? [230, 230, 224, 128] : [86 + r * 10, 88 + r * 10, 96 + r * 10, 128]; });
-def('panel', (x, y) => { const c = x % 16 < 1 || y % 16 < 1 ? 150 : 206; return [c, c, c + 6, 128]; });
-def('stripe', (x, y) => y >> 3 & 1 ? [236, 236, 240, 128] : [150, 154, 166, 128]);
-def('puff', (x, y, r) => Math.hypot(x - 32, y - 34) < 25 + 5 * Math.sin(Math.atan2(y - 34, x - 32) * 5) ? [246 - y * .7, 246 - y * .5, 250 - y * .3, 255] : [0, 0, 0, 0]);
-export async function paintAll() { const d = new Uint8Array(S * S * 4 * jobs.length), R = rng(4); jobs.forEach((f, k) => { for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) d.set(f(x, y, R()), (k * S * S + y * S + x) * 4); }); return { data: d, layers: jobs.length }; }
+const jobs = [], hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), HOLE = [0, 0, 0, 0], lit = (c, a = 255) => [...c, a];
+const ramp = (cols, t) => { const c = cols.map(hex); t = clamp(t, 0, .9999) * (c.length - 1); const i = Math.floor(t); return c[i].map((v, k) => lerp(v, c[i + 1][k], t - i)); };
+const P = (() => { const R = rng(311); return Array.from({ length: 4096 }, R); })(), n = (x, y, w, h = w) => { let s = 0, a = .6; for (let k = 0; k < 3; k++) { const X = x / S * w, Y = y / S * h, i = Math.floor(X), j = Math.floor(Y); let u = X - i, v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => P[((((a % w) + w) % w) * 61 + (((b % h) + h) % h) * 127 + w * 13) & 4095]; s += a * lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); a *= .4; w *= 2; h *= 2; } return s / .936; };
+const def = (name, f) => { TEX[name] = jobs.length; jobs.push(f); }, cell = (x, y, s = 0) => P[(x * 37 + y * 101 + s * 7) & 4095];
+def('white', () => [255, 255, 255]); def('glow', () => lit([255, 255, 255]));
+def('pearl', (x, y) => ramp(['b4a8bc', 'dcd4dc', 'f8f0ec'], .35 + .5 * n(x, y, 3, 6) + (y % 32 < 1 ? -.35 : 0)));
+// Floors of round windows. Some are lit, and now and then somebody is standing at one.
+def('windows', (x, y) => { const c = x >> 3, r = y >> 3, u = x % 8 - 3.5, v = y % 8 - 3.5, on = cell(c, r); if (Math.abs(u) < 2.8 && Math.abs(v) < 2.3 && Math.abs(u) + Math.abs(v) < 4.4) { if (on > .62) return on > .95 && Math.hypot(u, v + .6) < 1.1 || (on > .95 && Math.abs(u) < 1.2 && v > .4) ? lit(hex('6c4c5c')) : lit(ramp(['f0a860', 'ffe0a0'], on * 3 % 1)); return ramp(['6c80a4', '94b0cc'], .5 - v / 6); } return ramp(['b0a4b8', 'd8d0da', 'f6eee8'], .45 + n(x, y, 4) * .4 - (y % 8 > 6 ? .3 : 0)); });
+def('aqua', (x, y) => { const f = y % 13 < 2, on = cell(x >> 3, y / 13 | 0, 5) > .74; return f ? hex('eae6ea') : on ? lit(ramp(['6cc8c0', 'd8f4dc'], n(x, y, 4))) : ramp(['3c7c98', '64b0bc', 'a4dcd8'], .25 + .5 * n(x, y, 3, 2) + (x % 8 < 1 ? -.25 : 0)); });
+def('garden', (x, y) => ramp(['2c5c40', '4c8c4c', '84b45c', 'c8d880'], n(x, y, 7) * 1.1 - .05 + ((x * 7 + y * 13) % 41 === 0 ? .6 : 0)));
+def('tree', (x, y) => { const d = Math.hypot((x - 32) / 1.05, y - 25) + 7 * (n(x, y, 6) - .5); if (d < 23) return ramp(['24503c', '3c7c48', '7cac58', 'd4cc84'], .75 - (y - 6) / 58 + (n(x, y, 12) - .5) * .6 - (x - 32) / 120); return Math.abs(x - 32) < 3 && y > 40 ? hex('8c6458') : HOLE; });
+def('palm', (x, y) => { const a = Math.atan2(y - 20, x - 32), d = Math.hypot(x - 32, y - 20 - Math.abs(x - 32) * .35), leaf = Math.abs(Math.sin(a * 3.5)) > .45; if (d < 25 && leaf && y < 44) return ramp(['2c6450', '58a060', 'b4cc70'], 1 - d / 26 + n(x, y, 9) * .3 - .2); return Math.abs(x - 32 - Math.sin(y * .06) * 3) < 2 && y > 20 ? hex('a88070') : HOLE; });
+def('water', (x, y) => { const v = n(x, y, 4, 10); return v > .72 ? lit(hex('ffd8a0')) : ramp(['285c80', '3c88a0', '70bcb8'], v * 1.2); });
+def('fall', (x, y) => lit(ramp(['404858', '90a4b0', 'ffffff'], n(x, y, 14, 3) * 1.4 - .25)));
+def('way', (x, y) => ramp(['a89cb0', 'c8bcc8', 'e0d6dc'], .4 + .4 * n(x, y, 6) - (x % 32 < 1 || y % 32 < 1 ? .4 : 0)));
+def('pad', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); if (d > 24 && d < 26.5) return lit(hex('40c8b8')); if (d < 13 && d > 10.6 && Math.atan2(y - 31.5, x - 31.5) > -2.7) return lit(hex('ff9048')); if (d < 7 && Math.abs(x - 31.5) < 1.5) return lit(hex('ff9048')); return ramp(['a498b0', 'ccc0cc', 'e4dce0'], .45 + .4 * n(x, y, 6) - (d > 28 && (Math.floor(Math.atan2(y - 31.5, x - 31.5) * 8) & 1) ? .3 : 0)); });
+def('body', (x, y) => ramp(['9c9ca4', 'd4d4dc', 'ffffff'], .8 - Math.abs(y - 20) / 60 + (n(x, y, 3) - .5) * .2 - (x % 32 < 1 ? .4 : 0))); def('stripe', (x, y) => y > 20 && y < 42 ? hex('ffffff') : hex('40384c'));
+def('glass', (x, y) => ramp(['20304c', '487898', 'c0ecf0'], .85 - (x + y) / 110 + (Math.abs(x - y - 8) < 4 ? .3 : 0))); def('case', (x, y) => x % 24 < 3 || y < 4 || y > 59 ? hex('6c3c2c') : ramp(['a86840', 'cc8c58'], n(x, y, 6)));
+def('ring', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); return d < 31 && d > 26 ? lit([255, 255, 255]) : HOLE; }); def('soft', (x, y) => { const d = 1 - Math.hypot(x - 31.5, y - 31.5) / 31; return lit([255, 255, 255].map(v => v * Math.max(0, d) ** 2)); });
+def('sun', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5); return lit(ramp(['000000', '301408', '905020', 'ffd898', 'fff8e0'], d < 15 ? 1 : Math.max(0, 1 - (d - 15) / 17) ** 2 * .7)); });
+// The moon has its lights on.
+def('moon', (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5), dark = Math.hypot(x - 20, y - 24) > 27; if (d > 29) return lit([0, 0, 0]); if (dark) return cell(x >> 1, y >> 1, 9) > .9 && d < 27 ? lit(hex('f0c070')) : lit([22, 18, 40]); return lit(ramp(['58506c', '988ca8', 'd8ccd4'], n(x, y, 6))); });
+def('hull', (x, y) => ramp(['b8b0c0', 'e4dee4', 'fffaf6'], .75 - y / 130 + (n(x, y, 4) - .5) * .2 - (y % 21 < 1 || x % 21 < 1 ? .35 : 0))); def('dash', (x, y) => ramp(['342c44', '4c4460', '6c6480'], .4 + .4 * n(x, y, 10))); def('orange', (x, y) => ramp(['b85428', 'f08040', 'ffb870'], .7 - y / 120 + n(x, y, 4) * .2));
+def('whale', (x, y) => lit(ramp(['040c10', '103440', '307078', '80c8c0'], (y % 8 < 2 ? .15 : 0) + n(x, y, 5) * .8 - .1 + (y > 44 && x % 6 < 2 ? .35 : 0)))); def('eye', (x, y) => { const d = Math.hypot(x - 32, y - 32); return lit(d < 6 ? [0, 0, 0] : d < 14 ? [220, 255, 240] : [0, 0, 0]); });
+def('chute', (x, y) => ramp(x >> 3 & 1 ? ['e87040', 'ffb080'] : ['f0e8e4', 'ffffff'], 1 - y / 80));
+const ad = (name, lines, bg, fg) => def(name, (x, y) => { const H = lines.length * 11, top = 32 - H / 2, r = Math.floor((y - top) / 11), v = Math.floor(y - top - r * 11) - 2; if (x < 2 || y < 2 || x > 61 || y > 61) return lit(hex(fg)); const s = lines[r]; if (s && v >= 0 && v < 7) { let u = x - Math.round(32 - textW(s) / 2); for (const ch of s) { const g = glyph(ch); if (u >= 0 && u < g.length && g[u] >> v & 1) return lit(hex(fg)); u -= g.length + 1; } } return lit(ramp(bg, y / 64 + (y & 1) * .06)); });
+ad('ad0', ['YOU ARE', 'RIGHT', 'ON TIME'], ['305c90', '58b0b0'], 'fff4d8'); ad('ad1', ['THE MOON', 'NOW OPEN', 'SUNDAYS'], ['2c2048', '583c78'], 'ffe098'); ad('ad2', ['HAVE YOU', 'WAVED AT', 'SOMEONE?'], ['d86848', 'f0a868'], 'fff8ec'); ad('ad3', ['MILK.', 'STILL.'], ['e8e4e0', 'c8d8e0'], '345878'); ad('ad4', ['SLEEP IS', 'BACK'], ['203058', '406098'], 'c8f0e8'); ad('ad5', ['DEPARTS', 'TUESDAY'], ['181428', '302448'], 'ffb060');
+export async function paintAll(tell) { const d = new Uint8Array(S * S * 4 * jobs.length); for (let k = 0; k < jobs.length; k++) { for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const c = jobs[k](x, y), o = (k * S * S + y * S + x) * 4; d[o] = clamp(c[0], 0, 255); d[o + 1] = clamp(c[1], 0, 255); d[o + 2] = clamp(c[2], 0, 255); d[o + 3] = c[3] ?? 128; } if (k % 6 === 0) await tell?.(k / jobs.length); } return { data: d, layers: jobs.length }; }

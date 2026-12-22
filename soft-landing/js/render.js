@@ -9,7 +9,7 @@ const VS = COMMON + `
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; layout(location=2) in vec4 aN; layout(location=3) in vec4 aC; layout(location=4) in vec4 aX;
 uniform mat4 uVP, uCV, uM; uniform vec2 uP0; uniform float uGrid, uSnap, uAffine, uTime, uExp, uScroll;
 uniform vec3 uCam, uSun, uSunC, uAmb, uGnd, uFog, uFogS, uLamp, uHL, uHD, uTint; uniform vec2 uFogR; uniform float uGlow; uniform vec3 uBeam;
-out vec3 vU; out vec3 vC; out vec4 vF; flat out float vL;
+out vec3 vU; out vec3 vC; out vec3 vG; out vec4 vF; flat out float vL;
 void main(){
   vec4 w = uM * vec4(aP, 1.); vec3 n = mat3(uM) * aN.xyz;
   float hi = floor(aX.w * .5 + .01); if (aX.w - hi * 2. > .5) { vec2 r = normalize(uCam.xz - w.xz + vec2(1e-4)); w.xyz += vec3(r.y, 0., -r.x) * aN.x * 63. * length(uM[0].xyz) + vec3(0., aN.y * 63., 0.); n = vec3(r.x * .5, .8, r.y * .5); }
@@ -23,18 +23,18 @@ void main(){
   vec3 l = (mix(uGnd, uAmb, h) + uSunC * max(dot(n, uSun), 0.)) * mix(.2, 1., ex) + uLamp * aC.a * mix(1.6, 1., ex);
   vec3 hd = w.xyz - uHL; float hl = length(hd); hd /= max(hl, .1);     // the television lights the room, corner by corner
   l += uBeam * (.12 + .88 * max(dot(hd, uHD), 0.)) * max(-dot(n, hd), 0.) / (.45 + hl * hl * .42) * ex;
-  vC = aC.rgb * 1.86 * l * uTint;
+  vG = aC.rgb * 1.86 * uTint; vC = vG * l;
   float f = clamp((dist - uFogR.x) / (uFogR.y - uFogR.x), 0., 1.) * aX.y / 255.; f = f * (2. - f) * .55 + f * f * .45;
   vF = vec4(mix(uFog, uFogS, pow(max(dot(dir, uSun), 0.), 4.)) * mix(.35, 1., ex), f);
   float q = mix(1., max(c.w, 1.2), uAffine); vU = vec3(aU * q, q); vL = aX.x + hi * 256.;
 }`;
 const FS = cut => COMMON + `
-in vec3 vU; in vec3 vC; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; out vec4 o;
+in vec3 vU; in vec3 vC; in vec3 vG; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; out vec4 o;
 const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.);
 void main(){
   vec4 t = texture(uT, vec3(vU.xy / vU.z, vL), -.9);
   ${cut ? 'if (t.a < .3) discard;' : ''}
-  vec3 c = t.a > .75 ? t.rgb * uGlow : min(t.rgb * vC, 1.);
+  vec3 c = t.a > .75 ? min(t.rgb * uGlow * vG, 1.) : min(t.rgb * vC, 1.);
   c = mix(c, vF.rgb, t.a > .75 ? vF.a * .8 : vF.a) * uAlpha;
   ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3;
   c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, uMask);

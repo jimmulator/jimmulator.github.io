@@ -1,7 +1,30 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><meta name="robots" content="noindex"><title>Flight workbench</title>
-<style>html,body{margin:0;height:100%;background:#10141c;color:#eef;overflow:hidden;touch-action:none;font:15px/1.4 Verdana,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#root{position:fixed;left:12px;top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}#root[hidden]{display:none}#root *{pointer-events:auto}#root button,#root a{font:bold 15px Verdana,sans-serif;color:#fff;background:#2c3c5c;border:2px solid #dde;border-radius:6px;padding:9px 16px;text-decoration:none;cursor:pointer}#root p{margin:0;pointer-events:none;text-shadow:0 1px 3px #000}</style></head>
-<body><canvas id="c"></canvas><div id="root"></div><script type="module">
-import { boot } from './js/main.js'; const $ = id => document.getElementById(id);
-try { await boot({ canvas: $('c'), root: $('root') }); window.READY = true; } catch (e) { console.error(e); $('root').textContent = 'Could not start: ' + e.message; }
-</script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Soft Landing</title>
+<link rel="icon" href="icon.png">
+<meta name="description" content="A flying bounty hunter game for Quest VR and ordinary screens. Find one car in a city of flying traffic, switch its engine off, and catch it before it falls. Nobody gets hurt.">
+<style>
+html,body{margin:0;height:100%;background:#2a1c3c;color:#fff4ea;overflow:hidden;touch-action:none;font:16px/1.4 Verdana,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:12px}
+#load b{font-size:min(9vw,54px);color:#ff9858}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="root"></div>
+<div id="load"><b>Soft Landing</b><span id="say">Clearing you for take-off</span></div>
+<script type="module">
+// Browsers hold on to old files for a while. If there is a newer version, fetch all of it before starting, never half.
+try { const r = await fetch('version.json', { cache: 'no-store' }), { v, files } = await r.json(); if (localStorage.softlandingVersion !== v) { await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); localStorage.softlandingVersion = v; } } catch {}
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+try {
+  let granted = false; navigator.xr?.addEventListener?.('sessiongranted', () => { granted = true; window.SL?.enter(); });
+  const { boot } = await import('./js/main.js'), game = await boot({ canvas: $('c'), root: $('root'), session: null, say: t => { $('say').textContent = t; }, take: () => $('load')?.remove(), home: () => { location.href = '../'; } });
+  window.READY = true; if (q.has('app') || granted) game.enter();
+} catch (e) { console.error(e); if ($('say')) $('say').textContent = 'Could not start: ' + e.message; }
+</script>
+</body>
+</html>
