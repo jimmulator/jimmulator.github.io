@@ -16,7 +16,7 @@ export const STREETS = [
       s.letter(-1.5, 3.1, -.4, 'THE LEFT SOCK', 'COME HOME. WE ARE NOT ANGRY.'); s.letter(-1.2, 4.1, -4.6, 'MYSELF, AGED SIX', 'THE DARK IS ONLY THE DAY WITH ITS EYES SHUT.');
     },
     tick(s, G) {
-      const p = G.pim.p; if (!s.done.up && G.time - G.t0 > (G.moved ? .4 : 3.2)) once(s, 'up', () => { G.pim.pose = 'stand'; G.pim.mood = 'f_open'; G.pim.busy = false; G.say('OH. I FELL ASLEEP TOO.'); G.say('EVERYONE IS ASLEEP. BUT THE POST STILL HAS TO GO.'); });
+      const p = G.pim.p; if (!s.done.up && G.time - G.t0 > (G.moved ? .4 : 3.2)) once(s, 'up', () => { G.pim.pose = 'stand'; G.pim.mood = 'f_open'; G.pim.busy = false; G.say('OH. I SHUT MY EYES. I AM NOT SUPPOSED TO DO THAT.'); G.say('EVERYONE IS ASLEEP. BUT THE POST STILL HAS TO GO.'); });
       if (s.done.up && G.time - G.t0 > 7) once(s, 'walk', () => G.hint('walk')); if (p[0] < 5) once(s, 'jump', () => G.hint('jump')); if (p[0] < -.4 && !G.pim.air) once(s, 'float', () => { G.hint('float'); G.say('THAT ONE IS FAR. BUT PAPER FLOATS.'); }); if (p[0] < -5.2 && !G.pim.air) once(s, 'box', () => G.say('THE POSTBOX GOES TO THE NEXT STREET.'));
     } },
   { name: 'SNORING STREET', at: [77, 15, 12], start: [9.3, 0, .4], eye: [0, 8.2, 9.6], sky: 1,
@@ -73,7 +73,7 @@ export const STREETS = [
       s.letter(8, 7, -4.6, 'THE SEA', 'MY FATHER SAYS HELLO.'); s.letter(1.3, 5.7, -4, 'NOBODY', 'I SAVED YOU A SEAT.'); s.letter(-5.6, 3, 1.4, 'THE HOUSE I GREW UP IN', 'DO YOU STILL DREAM ABOUT US?');
     },
     tick(s, G) {
-      const p = G.pim.p; if (G.time - G.t0 > 1.2) once(s, 'a', () => G.say('ONE LETTER LEFT IN THE BAG. IT HAS NO ADDRESS.')); if (G.time - G.t0 > 13 && s.tram.s < 1) once(s, 'h', () => G.hint('tram')); if (s.tram.s > 6 && p[0] < 1) once(s, 'b', () => { G.hint(null); G.say('YOU ARE GETTING GOOD AT THIS.', 'f_glad', true); }); if (p[1] > 5.5 && p[0] > 4.8 && !G.pim.air) once(s, 'c', () => { G.say('IT ONLY SAYS: "TO WHOEVER IS UP THERE."', 'f_up', true); G.say('THE NEXT ROOF IS TOO FAR, EVEN FOR PAPER.', 'f_worry'); G.say('THAT BLANKET IS A LIGHT SLEEPER. IF I STAND ON IT FOR LONG, IT WILL WAKE.'); G.hint('rug'); }); if (p[0] < -4.2 && p[1] > 5.2 && !G.pim.air) once(s, 'd', () => { G.hint(null); G.say('I THINK I KNOW WHO IT IS FOR.', 'f_glad', true); });
+      const p = G.pim.p; if (G.time - G.t0 > 1.2) once(s, 'a', () => G.say('TWO LETTERS LEFT IN THE BAG. THE OLD ONE KEEPS CHANGING ITS ADDRESS.')); if (G.time - G.t0 > 13 && s.tram.s < 1) once(s, 'h', () => G.hint('tram')); if (s.tram.s > 6 && p[0] < 1) once(s, 'b', () => { G.hint(null); G.say('YOU ARE GETTING GOOD AT THIS.', 'f_glad', true); }); if (p[1] > 5.5 && p[0] > 4.8 && !G.pim.air) once(s, 'c', () => { G.say('THE OTHER ONLY SAYS: "TO WHOEVER IS UP THERE."', 'f_up', true); G.say('THE NEXT ROOF IS TOO FAR, EVEN FOR PAPER.', 'f_worry'); G.say('THAT BLANKET IS A LIGHT SLEEPER. IF I STAND ON IT FOR LONG, IT WILL WAKE.'); G.hint('rug'); }); if (p[0] < -4.2 && p[1] > 5.2 && !G.pim.air) once(s, 'd', () => { G.hint(null); G.say('I THINK I KNOW WHO IT IS FOR.', 'f_glad', true); });
     } },
   { name: 'THE WARM HILL', at: [-61, 48, 6], yaw: .45, start: [9.4, 0, 1], eye: [0, 8, 10.4], sky: 1, last: 1,
     build(s) {
