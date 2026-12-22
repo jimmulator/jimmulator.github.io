@@ -45,7 +45,7 @@ void main(){ vec3 d = normalize(vD); float a = atan(d.x, -d.z) / 6.283185 + .5, 
 const QVS = HEAD + `
 uniform vec4 uR; uniform mat4 uMVP; uniform float u3D; out vec2 vP; void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); vP = p; gl_Position = u3D > .5 ? uMVP * vec4(p * 2. - 1., 0., 1.) : vec4(uR.xy + p * uR.zw, 0., 1.); }`;
 const TUBE = HEAD + `
-precision mediump sampler2D; in vec2 vP; uniform sampler2D uI; uniform vec2 uRes, uView; uniform float uCrt, uFlat, uFade, uWake; uniform vec3 uFadeC; out vec4 o;
+precision mediump sampler2D; in vec2 vP; uniform sampler2D uI; uniform vec2 uRes, uView; uniform float uCrt, uFlat, uFade, uWake, uLid; uniform vec3 uFadeC; out vec4 o;
 vec3 px(vec2 uv){ vec2 h = vec2(.32, 0.) / uRes; return textureLod(uI, uv, 0.).rgb * .6 + (textureLod(uI, uv - h, 0.).rgb + textureLod(uI, uv + h, 0.).rgb) * .2; }
 void main(){
   vec2 uv = vP; vec3 c; float edge = 1.;
@@ -55,7 +55,9 @@ void main(){
   }
   c = px(uv) * edge;
   if (uCrt > 0.) { vec3 g = textureLod(uI, uv, 2.6).rgb; float s = .5 + .5 * cos(uv.y * uRes.y * 6.28318); c *= 1. - uCrt * (uFlat > .5 ? .13 : .05) * (1. - s); c = c * 1.03 + g * g * .2 * uCrt * vec3(1.1, .95, .85); if (uFlat > .5) { vec2 v = uv - .5; c *= 1. - dot(v, v) * .4 * uCrt; } }
-  float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.14); c = mix(c, l * vec3(.80, .86, .94) + vec3(.045, .05, .055), uWake * .9); o = vec4(mix(uFadeC, max(c, 0.), uFade), 1.);
+  float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.14); c = mix(c, l * vec3(.80, .86, .94) + vec3(.045, .05, .055), uWake * .9);
+  if (uLid > 0.) { vec2 e = (vP - .5) * 2.; float k = e.x * e.x * .22, u = mix(1.5, -.04, uLid) - k, d = mix(1.35, .04, uLid) - k * .6; c *= smoothstep(u, u - .16, e.y) * smoothstep(-d, -d + .16, e.y); } // your own eyelids
+  o = vec4(mix(uFadeC, max(c, 0.), uFade), 1.);
 }`;
 const OVL = HEAD + `
 precision mediump sampler2D; in vec2 vP; uniform sampler2D uI; uniform vec2 uRes; out vec4 o;
@@ -77,10 +79,10 @@ export class Renderer {
   }
   // Whoever had this canvas before may have left things switched about.
   clean() { const gl = this.gl; gl.bindVertexArray(null); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.POLYGON_OFFSET_FILL); gl.frontFace(gl.CCW); gl.cullFace(gl.BACK); gl.blendEquation(gl.FUNC_ADD); gl.colorMask(true, true, true, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); for (const i of [0, 1]) gl.bindSampler(i, null); }
-  textures({ data, layers }, sky) {
+  textures({ data, layers }, skies) {
     const gl = this.gl; this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 6, gl.RGBA8, S, S, layers); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, S, S, layers, gl.RGBA, gl.UNSIGNED_BYTE, data); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-    this.sky = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.sky); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SKY_W, SKY_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, sky); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    this.skies = skies.map(sky => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SKY_W, SKY_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, sky); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; });
   }
   upload(mesh) {
     if (!mesh.idx.length) return null; const gl = this.gl, vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.u8.subarray(0, mesh.n * STRIDE), gl.STATIC_DRAW);
@@ -107,7 +109,7 @@ export class Renderer {
     };
     const pr = this.p.world, put = (g, q, glow = 1) => { if (!seen(g, q)) return; pr.set({ uM: q.m, uTint: q.tint || [1, 1, 1], uGlow: q.glow ?? glow, uGhost: q.ghost ?? 1 }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; };
     gl.useProgram(pr.p); pr.set(com); const thin = q => (q.alpha ?? 1) < 1; for (const q of scene.items) if (q.g.op && !thin(q)) put(q.g.op, q); gl.disable(gl.CULL_FACE); pr.set({ uCut: 1 }); for (const q of scene.items) if (q.g.cut) put(q.g.cut, q);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.sky); gl.useProgram(this.p.sky.p); this.p.sky.set(com); gl.bindVertexArray(this.dome.vao); gl.drawElements(gl.TRIANGLES, this.dome.n, gl.UNSIGNED_SHORT, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.skies[e.sky || 0]); gl.useProgram(this.p.sky.p); this.p.sky.set(com); gl.bindVertexArray(this.dome.vao); gl.drawElements(gl.TRIANGLES, this.dome.n, gl.UNSIGNED_SHORT, 0);
     // Soft shadows take light away, then glows add it.
     gl.useProgram(pr.p); pr.set({ uCut: 0 }); gl.enable(gl.BLEND);
     // Your own hands are only half here: depth first, so no finger shows through another, then colour.
@@ -116,5 +118,5 @@ export class Renderer {
     gl.disable(gl.BLEND); gl.depthMask(true); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.fb); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.generateMipmap(gl.TEXTURE_2D); return T;
   }
   overlay(tex, res, mvp) { const gl = this.gl, p = this.p.ovl; gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex); p.set({ uI: 1, uRes: res, u3D: 1, uMVP: mvp, uR: [0, 0, 1, 1] }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
-  show(T, fb, vp, flat, fade = 1, fadeC = [0, 0, 0], wake = 0) { const gl = this.gl, p = this.p.tube; gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(...vp); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.tex); p.set({ uI: 1, uRes: [T.w, T.h], uView: [vp[2], vp[3]], uCrt: this.opt.crt, uFlat: flat ? 1 : 0, uFade: fade, uWake: wake, uFadeC: fadeC, u3D: 0, uMVP: this.id, uR: [-1, -1, 2, 2] }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  show(T, fb, vp, flat, fade = 1, fadeC = [0, 0, 0], wake = 0, lid = 0) { const gl = this.gl, p = this.p.tube; gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(...vp); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.tex); p.set({ uI: 1, uRes: [T.w, T.h], uView: [vp[2], vp[3]], uCrt: this.opt.crt, uFlat: flat ? 1 : 0, uFade: fade, uWake: wake, uLid: lid, uFadeC: fadeC, u3D: 0, uMVP: this.id, uR: [-1, -1, 2, 2] }); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
 }
