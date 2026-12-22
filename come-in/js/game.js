@@ -3,6 +3,7 @@ import { quat, clamp, rng, lerp } from './math.js';
 import { LIGHTS, shine } from './light.js';
 import { WEIGHS, load } from './weigh.js';
 import { SHUTTERS, LEVERS, isOpen } from './swap.js';
+import { FLOORS, under, tread } from './tiles.js';
 import { S, EARS, SPOTS, BOXES, DOORS, LADDERS, LIFTS, CELLS, POSTS, FIRES, LINE } from './land.js';
 import { WATER, W, SITES, TRAILS, CAMPS } from './height.js';
 import { within } from './plan.js';
@@ -21,11 +22,11 @@ const spawn = () => { const out = [], add = (kind, y, way, big) => out.push({ id
   for (const [x, z, r] of [[1180, 1396, 15], [1380, 1160, 13], [742, 1240, 16], [1060, 770, 13], [480, 672, 14], [1700, 846, 12]]) near(x, z, r, 'eye'); return out; };
 
 // What a gate says to somebody on the wrong side of it.
-const NEEDS = { eye: 'It wants its eyes lit', weigh: 'It wants its pans filled' };
+const NEEDS = { eye: 'It wants its eyes lit', weigh: 'It wants its pans filled', walk: 'It wants every tile, in one line' };
 export class Game {
   constructor(save) {
     this.slow = 1; this.log = []; this.rand = rng(save?.seed ?? 5); this.t = 0; this.w = null; const k = save || {}; this.name = k.name || ''; this.attr = k.attr || { body: 3, hands: 3, eyes: 3, nerve: 3 }; this.skill = { ...Object.fromEntries(Object.keys(SKILLS).map(s => [s, { n: 5, x: 0 }])), ...k.skill }; this.level = k.level || 1; this.ups = k.ups || 0; this.points = k.points || 0; this.perks = new Set(k.perks || []); this.mats = { ...Object.fromEntries(MATS.map(m => [m, 0])), ...k.mats }; this.bank = { ...Object.fromEntries(MATS.map(m => [m, 0])), ...k.bank }; this.items = { water: 1, tin: 0, bandage: 1, canopy: 0, cell: 0, ...k.items }; this.tools = k.tools || ['hands']; this.tool = k.tool || 'hands'; this.gear = k.gear || {}; this.bolts = k.bolts || 0; this.bombs = k.bombs || 0;
-    this.words = new Set(k.words || []); this.opened = new Set(k.opened || []); this.lit = new Set(k.lit || []); this.camp = k.camp ?? 0; this.taken = new Set(k.taken || []); this.drop = k.drop || null; this.day = k.day ?? .33; this.met = !!k.met; this.memory = k.memory || {}; this.seenPlaces = new Set(k.places || []); this.fuel = k.fuel || {}; this.end = !!k.end; this.told = new Set(k.told || []); this.lines = null; this.time = k.time || 0; this.flips = k.flips || [0, 0, 0]; this.shutters(1); this.turns = {}; this.shone = {}; for (const p of LIGHTS) { const t = k.turns?.[p.id]; this.turns[p.id] = p.glass.map((g, i) => t?.[i] ?? g.d); this.shone[p.id] = shine(p, this.turns[p.id]); }
+    this.words = new Set(k.words || []); this.opened = new Set(k.opened || []); this.lit = new Set(k.lit || []); this.camp = k.camp ?? 0; this.taken = new Set(k.taken || []); this.drop = k.drop || null; this.day = k.day ?? .33; this.met = !!k.met; this.memory = k.memory || {}; this.seenPlaces = new Set(k.places || []); this.fuel = k.fuel || {}; this.end = !!k.end; this.told = new Set(k.told || []); this.lines = null; this.time = k.time || 0; this.flips = k.flips || [0, 0, 0]; this.paths = {}; for (const f of FLOORS) this.paths[f.id] = { line: [], on: -1, no: -1, t: 0 }; this.shutters(1); this.turns = {}; this.shone = {}; for (const p of LIGHTS) { const t = k.turns?.[p.id]; this.turns[p.id] = p.glass.map((g, i) => t?.[i] ?? g.d); this.shone[p.id] = shine(p, this.turns[p.id]); }
     this.fires = [...FIRES.map((f, i) => ({ ...f, id: i })), { id: 90, x: SITES.cube.x + 9, y: SITES.cube.y, z: SITES.cube.z + 6 }, { id: 91, x: 1088, y: 42, z: 1596 }, { id: 92, x: SITES.stair.x + 30, y: 79, z: SITES.stair.z - 50 }, { id: 93, x: 1052, y: 60, z: 694 }, { id: 94, x: 524, y: 44, z: 641 }]; this.home = this.fires[8]; this.lit.add(8); if (k.camp === undefined) this.camp = 8;
     for (const d of DOORS) { { const u = d.ax ? .25 : d.w, v = d.ax ? d.w : .25; d.box ||= S.put({ x0: d.x - u, x1: d.x + u, y0: d.y - .5, y1: d.y + d.h, z0: d.z - v, z1: d.z + v }); } d.open = this.opened.has(d.id); d.box.off = d.open; d.k = d.open ? 1 : 0; } for (const l of LADDERS) l.down = this.opened.has('L' + l.id); for (const l of LIFTS) { l.on = this.opened.has('E' + l.id); l.y = l.hi; l.go = 0; l.box ||= S.put({ x0: l.x - l.w, x1: l.x + l.w, y0: l.y - .4, y1: l.y, z0: l.z - l.w, z1: l.z + l.w }); this.lift(l, 0); } for (const s of LINE.stops) s.on = this.opened.has('S' + s.name); this.car = { s: 0, to: 0, v: 0, box: null }; this.car.box = LINE.car ||= S.put({ x0: 0, x1: 1, y0: 0, y1: 0, z0: 0, z1: 1 }); this.setCar();
     const f = this.fire(this.camp); this.p = { x: f.x + 1.2, y: f.y, z: f.z + 1.4, vy: 0, hp: this.max, dry: .1, hungry: .1, focus: 1, stam: 1, air: 0, hang: null, wing: false, ride: false, yaw: 0 }; this.stock(k); this.world(); this.held = [null, null]; this.shots = []; this.fx = []; this.blaze = []; this.focus = null; this.buzz = []; this.said = null; this.next = this.told.has('h:radio') ? 1e9 : 40; this.calls = 0; this.tune = 0; this.voice = null; this.signal = 0; this.mag = k.mag || {}; this.wpn = null; this.reloading = 0; this.lines = [];
@@ -107,6 +108,12 @@ export class Game {
     if ((this.weighed = (this.weighed || 0) - dt) > 0) return; this.weighed = .12; const p = this.p;
     for (const q of WEIGHS) { if (Math.hypot(q.pans[0].x - p.x, q.pans[0].z - p.z) > 130 || Math.abs(q.y - p.y) > 30) continue; let all = true, right = 0; for (const a of q.pans) { a.on = load(a, this); if (a.on === a.want) right++; else all = false; } if (right > (q.right || 0) && !all) this.say('lit', {}); q.right = right; if (all) this.gate(q.gate); }
     for (const q of this.props) if (q.home && q.still && !this.held.includes(q) && q.y < q.home[1] - 3) { [q.x, q.y, q.z] = q.home; this.say('lit', {}); }
+  }
+  // Floors that want one line: where your feet are decides everything, so there is nothing to press.
+  tiles(dt) {
+    const p = this.p; for (const f of FLOORS) { const q = this.paths[f.id]; if (q.t > 0) q.t -= dt; if (Math.abs(p.y - f.y) > .6 || p.air || Math.hypot(f.x - p.x, f.z - p.z) > f.r || this.opened.has(f.id)) { q.on = -1; continue; }
+      const n = under(f, p.x, p.z); if (n === q.on) continue; q.on = n; const r = tread(f, q.line, n); if (!r) continue; const t = f.tiles[n];
+      if (r === 'no') { q.no = n; q.t = .8; this.say('off', {}); } else this.say(r === 'on' ? 'tile' : 'turn', { n: q.line.length, x: t.x, y: f.y, z: t.z }); if (q.line.length === f.tiles.length) this.gate(DOORS.find(d => d.id === f.id)); }
   }
   gate(d) { if (!d || d.open) return; d.open = true; d.box.off = true; this.opened.add(d.id); this.say('shortcut', { id: d.id }); this.at[1] += 99; }
   act(t, hand = 1) {
@@ -204,7 +211,7 @@ export class Game {
   setCar() { const c = LINE.where(this.car.s), b = this.car.box; Object.assign(b, { x0: c[0] - 2, x1: c[0] + 2, z0: c[1] - 2, z1: c[1] + 2, y0: LINE.y - .35, y1: LINE.y + .02, off: true }); this.car.p = c; }
   lift(l) { Object.assign(l.box, { y0: l.y - .4, y1: l.y }); }
   machines(dt) {
-    this.weights(dt); for (const s of SHUTTERS) s.k = clamp(s.k + (s.open ? dt : -dt) * 1.6, 0, 1);
+    this.weights(dt); this.tiles(dt); for (const s of SHUTTERS) s.k = clamp(s.k + (s.open ? dt : -dt) * 1.6, 0, 1);
     const p = this.p, c = this.w.C; for (const l of LIFTS) { if (!l.go) continue; const o = q => Math.abs(q.x - l.x) < l.w && Math.abs(q.z - l.z) < l.w && Math.abs(q.y - l.y) < .7, on = o(p), it = this.met && o(c); l.y = clamp(l.y + l.go * 2.6 * dt, l.lo, l.hi); this.lift(l); if (on) p.y = l.y; if (it) c.y = l.y; if (l.y === l.lo || l.y === l.hi) { l.go = 0; this.say('clunk', {}); } }
     for (const d of DOORS) d.k = Math.min(1, d.k + (d.open ? dt * .6 : 0)); const k = this.car, on = Math.abs(p.x - k.p[0]) < 2.05 && Math.abs(p.z - k.p[1]) < 2.05 && Math.abs(p.y - LINE.y) < .6; p.ride = on; if (k.v) { const s = Math.sign(k.to - k.s), left = Math.abs(k.to - k.s); k.v = Math.min(k.v + dt * 3, 17, Math.sqrt(left * 5) + .4); const ox = k.p[0], oz = k.p[1]; if (left < k.v * dt + .02) { k.s = k.to; k.v = 0; this.say('clunk', {}); } else k.s += s * k.v * dt; this.setCar(); if (on) { p.x += k.p[0] - ox; p.z += k.p[1] - oz; p.y = LINE.y + .02; p.vy = 0; p.safe = [p.x, p.y, p.z]; } }
     k.box.off = false; // the slab only ever carries; nothing is pushed by it
