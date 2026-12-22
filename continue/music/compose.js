@@ -51,6 +51,25 @@ const MAKE = {
   upward: () => sample(.2, t => Math.sin(TAU * (500 * t + 2600 * t * t + 6000 * t ** 3)) * Math.sin(Math.PI * t / .2) ** 1.5),
   doors: () => sample(.9, (t, R) => Math.tanh(1.6 * (Math.sin(TAU * (58 * t + 1.6 * (1 - Math.exp(-t * 26)))) * Math.exp(-t * 5.5) + .35 * Math.sin(TAU * 133 * t) * Math.exp(-t * 11) + (R() - .5) * .5 * Math.exp(-t * 90)))),
   toms: () => sample(.5, (t, R) => Math.sin(TAU * (112 * t + 1.4 * (1 - Math.exp(-t * 32)))) * Math.exp(-t * 9) + .3 * Math.sin(TAU * 236 * t) * Math.exp(-t * 17) + (R() - .5) * .4 * Math.exp(-t * 110)),
+  // The orchard: little tines in a tin lid, two soft reeds, warm air under them, and the same tines and a cup
+  // recorded backward, so that they swell up to the moment they were struck and stop.
+  tines: () => struck(3, [[1, .9, 1.7], [3.01, .12, 4], [6.2, .1, 9], [9.7, .04, 22]]),
+  reed: () => held([[1, 1], [2, .05], [3, .42], [4, .05], [5, .16], [7, .07], [9, .03]], .025, .05),
+  lowreed: () => held([[1, .55], [2, .9], [3, .7], [4, .35], [5, .28], [6, .14], [7, .1], [8, .06]], .02, .03),
+  linen: () => crowd((f, h) => 1 / h ** 1.5 / (1 + (f / 1500) ** 2), .0024, 601),
+  senit: () => MAKE.tines().reverse(),
+  puc: () => struck(1.5, [[1, .7, 4], [2.74, .35, 7], [5.2, .15, 12]]).reverse(),
+  // The peel: a fairground whistle, plucked cellos, a wood block, a small tight drum, a paring knife going round,
+  // and those that are needed the other way round as well.
+  whistle: () => held([[1, 1], [2, .3], [3, .12], [4, .05]], .12, .22),
+  cello: () => { const d = string(.9, .988, .5); return d.map((v, i) => v * Math.exp(-i / SR * 2.5)); },
+  block: () => struck(.14, [[3.1, .8, 38], [5.03, .4, 55]]),
+  skin: () => sample(.3, (t, R) => Math.tanh(1.6 * (Math.sin(TAU * (92 * t + 1.9 * (1 - Math.exp(-t * 42)))) * Math.exp(-t * 13) + (R() - .5) * .7 * Math.exp(-t * 60)))),
+  knife: () => { let p = 0; return sample(.42, (t, R) => { const x = R() * 2 - 1, v = x - p; p = x; const u = t / .42; return (v * .5 + .3 * Math.sin(TAU * (2100 * t + 1900 * t * t)) + .2 * Math.sin(TAU * (3350 * t + 2600 * t * t))) * Math.sin(Math.PI * u) ** 1.5 * (.6 + .4 * Math.sin(TAU * 62 * t)); }); },
+  brush: () => { let p = 0; return sample(.12, (t, R) => { const x = R() * 2 - 1, v = x - p * .8; p = x; return v * Math.exp(-t * 32); }); },
+  ollec: () => MAKE.cello().reverse(),
+  niks: () => MAKE.skin().reverse(),
+  hsurb: () => { let p = 0; return sample(1.8, (t, R) => { const x = R() * 2 - 1, v = x - p * .85; p = x; return v * Math.exp(-t * 3.2); }).reverse(); },
   // The inn: a music box on the shelf over the fire, and something low and wooden that breathes.
   shelf: () => { const d = struck(5, [[1, .8, 1], [2.004, .1, 2.2], [4.02, .14, 5], [7.9, .05, 16]]), R = rng(27); for (let i = 0; i < 70; i++) d[i] += (R() - .5) * .16 * (1 - i / 70); return d; },
   oak: () => held([[1, 1], [2, .35], [3, .28], [4, .06], [5, .07]], .012, .03),
@@ -250,4 +269,85 @@ const dive = () => {
   return record({ bpm: 140, bars: 16, seed: 14, echo: .5, feed: .08, room: .2, loud: .14, kit: ['principal', 'boys', 'men', 'pane', 'doors', 'toms', 'crack', 'crash', 'tss'] }, write);
 };
 
-export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true } };
+// ---- The orchard ward. Things played backward swell for `len` beats and stop on the beat where they were struck.
+const LONG = { senit: 3, puc: 1.5, ollec: .9, niks: .3, hsurb: 1.8 };
+const back = (d, k, t, g, { n = 60, len, ...o }) => { const r = 2 ** ((n - 60) / 12), s = len * d.b, l = Math.min(s, LONG[k] / r - .01); d.hit(k, t + s - l, g, { n, d: l, off: LONG[k] - l * r, at: Math.min(.02, l * .3), re: .008, ...o }); };
+
+// "orchard": a lullaby in three, 36 bars at 72, which is 90 seconds. Its eight chords read the same from either end,
+// so the lullaby can be sung from its last note to its first over the same bars, and the backward voice does that.
+// Bars 0 light, 4 the lullaby, 12 again with the backward voice, 20 the rows of trees, 28 the lullaby both ways at once.
+const oA = [45, [57, 61, 64]], oFm = [42, [57, 61, 66]], oD = [38, [57, 62, 66]], oE = [40, [56, 59, 64]], oDm = [38, [57, 62, 65]], oAC = [37, [57, 61, 64]], oC = [36, [55, 60, 64]], oF = [41, [57, 60, 64]], oBd = [35, [57, 62, 65]], oEs = [40, [57, 59, 64]], oE7 = [40, [56, 62, 64]], oDA = [45, [57, 62, 66]];
+const WARD = [oA, oFm, oD, oE, oE, oD, oFm, oA], ROWS = [oD, oDm, oAC, oC, oF, oBd, oEs, oE7];
+const LULL = [[0, 73, 2], [2, 76, 1], [3, 78, 2], [5, 73, 1], [6, 74, 1], [7, 78, 1], [8, 81, 1], [9, 80, 2], [11, 76, 1], [12, 83, 1.5], [13.5, 80, .5], [14, 76, 1], [15, 78, 2], [17, 74, 1], [18, 73, 1], [19, 69, 1], [20, 73, 1], [21, 69, 3]];
+const LLUL = LULL.map(([q, n, l]) => [24 - q - l, n, l]).reverse();
+const APPLE = [[0, 78, 2], [2, 81, 1], [3, 77, 2], [5, 81, 1], [6, 76, 2], [8, 73, 1], [9, 79, 2], [11, 76, 1], [12, 81, 1.5], [13.5, 79, .5], [14, 76, 1], [15, 77, 1], [16, 74, 1], [17, 71, 1], [18, 76, 2], [20, 81, 1], [21, 80, 2], [23, 74, 1]];
+const orchard = () => {
+  const { at, write } = score(36, 3), R = rng(1908);
+  const bed = (bar, chords, g = 1, rock = 1) => chords.forEach(([root, hand], c) => { const T = (bar + c) * 3;
+    at(T, (d, t) => { const low = root < 40 ? root + 12 : root; hand.forEach((n, i) => d.hit('linen', t, .05 * g, { n, d: 3.3 * d.b, at: .5, re: .8, loop: 1, off: R() * 2, pan: (i - 1) * .7, rv: .4 })); d.hit('lowreed', t, .05 * g, { n: low, d: 2.7 * d.b, at: .09, re: .5, loop: 1, lp: 900, pan: .15, rv: .3 }); });
+    if (rock) [[1, 1], [1.5, 2], [2, 0], [2.5, 1]].forEach(([q, i]) => at(T + q, (d, t) => d.hit('tines', t + R() * .012, .06 * g, { n: hand[i] + 12, d: 1.6, re: .5, pan: -.5 + i * .2, rv: .35 }))); });
+  const box = (bar, notes, g = 1) => { for (const [q, n, l] of notes) at(bar * 3 + q, (d, t) => d.hit('tines', t + R() * .012, .36 * g * (.92 + .16 * R()), { n: n + 12, d: Math.max(1.5, l * d.b * 1.6), re: .6, pan: -.1, rv: .4 })); };
+  const pipe = (bar, notes, up, g = 1, k = 'reed') => { for (const [q, n, l] of notes) at(bar * 3 + q, (d, t) => { const s = l * d.b * .97; d.hit(k, t, .1 * g, { n: n + up, d: s, at: Math.min(.09, s * .3), re: Math.min(.22, s * .35), loop: 1, lp: 2800, pan: -.3, rv: .35 }); }); };
+  // The backward voice: a reed, a tine and a cup, each run in reverse. It is always a breath in, never a breath out.
+  const eciov = (bar, notes, up, g = 1) => { for (const [q, n, l] of notes) at(bar * 3 + q, (d, t) => { const s = l * d.b, o = { pan: .45, rv: .12 }; d.hit('reed', t, .13 * g, { n: n + up, d: s * .985, at: s * .93, re: .012, loop: 1, lp: 900, cut2: 5200, ...o }); back(d, 'senit', t, .24 * g, { n: n + up + 12, len: l * .985, ...o }); back(d, 'puc', t, .07 * g, { n: n + up + 12, len: l * .985, ...o }); }); };
+  // Petals leaving the ground: a few quick notes, always upward, each one backward.
+  const petals = (q, hand, g = .06) => at(q, (d, t) => [0, 1, 2, 3, 4, 5].forEach(i => back(d, 'puc', t + i * .15, g * (.5 + i * .12), { n: hand[i % 3] + 12 + 12 * Math.floor(i / 3), len: .32, pan: -.8 + i * .32, rv: .5 })));
+  bed(0, [oA, oDA, oA, oE7], .8, 0); [[0, oA], [3, oDA], [6, oA], [9, oE7]].forEach(([q, c]) => petals(q + 1, c[1])); box(2, [[2, 76, 1], [3, 78, 1], [4, 80, 1], [5, 74, 1]], .6);
+  bed(4, WARD); box(4, LULL); pipe(8, [[0, 71, 3], [3, 74, 3], [6, 73, 3], [9, 73, 2.5]], -12, .75, 'reed'); petals(34, oA[1]);
+  bed(12, WARD); pipe(12, LULL, 0, 1.05); eciov(12, LLUL, 0, .75); petals(58, oA[1]);
+  // One row of trees to a bar, and each row a different season.
+  bed(20, ROWS, 1.05); pipe(20, APPLE, 0, .95); box(20, APPLE.filter(([q]) => q % 3 === 0), .6); pipe(20, [[0, 66, 3], [3, 65, 3], [6, 64, 3], [9, 60, 3], [12, 60, 3], [15, 62, 3], [18, 59, 3], [21, 62, 3]], -12, .6, 'lowreed'); [oD, oDm, oAC, oC, oF, oBd].forEach((c, i) => petals(60 + i * 3 + 1.5, c[1], .04));
+  bed(28, WARD, 1.05); box(28, LULL); pipe(28, LULL, -12, .8); eciov(28, LLUL, 0, .85); petals(106, oA[1], .05);
+  return record({ bpm: 72, bars: 36, beats: 3, seed: 9, echo: 1, feed: .2, room: .4, loud: .08, kit: ['tines', 'reed', 'lowreed', 'linen', 'senit', 'puc'] }, write);
+};
+
+// "peel": the fight in the ward, laid out as "fight" is. The tune goes round in threes and mostly downward, as peel
+// comes off a knife. Phrases 3, 6 and 8 run backward: nothing in them is struck, everything swells until it stops.
+// `spin` is 18 thirds of a beat, where 0 holds the note before.
+const spin = (row, land) => { const o = []; row.forEach((n, i) => n ? o.push([i / 3, n, 1 / 3]) : o[o.length - 1][2] += 1 / 3); return [...o, [6, land, 2]]; };
+const pAm = [45, [57, 60, 64, 69]], pDm = [38, [57, 62, 65, 69]], pF = [41, [57, 60, 65, 69]], pE = [40, [56, 59, 64, 68]], pA = [45, [57, 61, 64, 69]], pD = [38, [57, 62, 66, 69]], pFm = [42, [57, 61, 66, 69]];
+const PEEL = [
+  { chords: [pAm, pDm, [40, [56, 59, 62, 64, 68]]], lead: spin([76, 0, 75, 76, 0, 72, 69, 0, 68, 69, 72, 76, 77, 0, 76, 77, 74, 71], 80) },
+  { chords: [pAm, pF, [45, [57, 59, 60, 64, 69]]], lead: spin([81, 0, 80, 81, 0, 76, 72, 0, 71, 72, 76, 81, 84, 0, 83, 84, 81, 77], 76) },
+  { chords: [pDm, pE, [41, [57, 60, 64, 65, 69]]], back: 1, lead: spin([74, 77, 81, 80, 0, 81, 77, 0, 74, 73, 0, 74, 71, 74, 80, 83, 82, 83], 81) },
+  { chords: [pF, pDm, [34, [56, 58, 62, 65]]], lead: spin([84, 83, 82, 81, 80, 79, 78, 77, 76, 77, 81, 84, 86, 0, 85, 86, 81, 77], 80) },
+  { chords: [pA, pD, [40, [56, 59, 64, 68, 71]]], wide: 1, lead: [[0, 73, 2], [2, 76, 1], [3, 73, 1], [4, 78, 1], [5, 81, 1], [6, 80, 2]] },
+  { chords: [pFm, pD, [45, [57, 61, 64, 69, 73]]], wide: 1, back: 1, lead: [[0, 81, 1], [1, 78, 1], [2, 73, 2], [4, 74, 1], [5, 78, 1], [6, 76, 2]] },
+  { chords: [pDm, pF, [36, [55, 60, 64, 67, 69]]], lead: spin([77, 76, 77, 81, 0, 77, 74, 0, 73, 74, 77, 81, 84, 0, 83, 84, 81, 77], 79) },
+  { chords: [pF, pDm, [40, [56, 59, 62, 65]]], back: 1, lead: spin([72, 76, 77, 81, 0, 80, 81, 84, 81, 80, 79, 78, 77, 81, 86, 85, 0, 86], 88) },
+];
+const peel = () => {
+  const { at, write } = score(16, 4), R = rng(33);
+  PEEL.forEach(({ chords, lead, wide, back: bk }, p) => {
+    const T = p * 8, spans = [[0, 4], [4, 2], [6, 2]], add = (q, fn) => at(T + q, fn), stop = (d, q, len) => Math.min(len, 7.9 - q) * d.b, turn = q => Math.sin(TAU * (q + p) / 4) * .8;
+    const swell = (d, k, t, s, g, o) => d.hit(k, t, g, { d: s * .985, at: s * .93, re: .01, loop: 1, ...o });
+    // Drums, in thirds of a beat. Backward, each one is drawn in toward the beat it belongs to.
+    const lines = wide ? ['K.....K.....K..K..', '...b.....b.....b..', '..w..w..w..w..w..w'] : p & 1 ? ['K....KK....KK..K.K', '...B..b..B.b...B..', 'w.ww.ww.ww.ww.www.'] : ['K..K..K....KK..K..', '...B.....B.....B.b', 'w.ww..w.ww..w.ww.w'];
+    for (const line of lines) [...line].forEach((ch, i) => { const c = ch.toLowerCase(), g = (c === ch ? .55 : 1) * (.93 + .14 * R()); if (ch === '.') return;
+      if (bk) { if (c === 'k') add(i / 3, (d, t) => back(d, 'niks', t, .3 * g, { len: Math.min(.7, 6 - i / 3), rv: .05 })); if (c === 'b') add(i / 3, (d, t) => back(d, 'hsurb', t, .14 * g, { len: 1, hp: 700, pan: .3, rv: .08 })); return; }
+      const [k, v, pan] = { k: ['skin', .34, 0], b: ['brush', .24, .25], w: ['block', .09, -.5] }[c]; add(i / 3, (d, t) => d.hit(k, t, v * g, { pan: c === 'w' ? turn(i / 3) : pan, rv: .08 })); });
+    // The knife, once round for every beat; backward, one long breath in to the landing.
+    if (!bk) for (let q = 0; q < 6; q += wide ? 2 : 1) add(q + 1 / 3, (d, t) => d.hit('knife', t, .05, { pan: turn(q), rv: .12, rate: .9 + .05 * q }));
+    else { add(2, (d, t) => back(d, 'hsurb', t, .2, { len: 3.98, hp: 400, rv: .1 })); add(4, (d, t) => chords[2][1].forEach((n, i) => swell(d, 'reed', t, 2 * d.b, .035, { n: n + 12, lp: 700, cut2: 5000, pan: (i - 2) * .4 }))); }
+    // Everyone lands.
+    if (!bk) add(6, (d, t) => { d.hit('skin', t, .36, { rv: .1 }); d.hit('brush', t, .2, { pan: .25, rv: .15 }); });
+    spans.forEach(([q0, len], c) => { const [root, hand] = chords[c], land = c === 2, low = root < 40 ? root + 12 : root;
+      if (land) { add(q0, (d, t) => { const s = stop(d, q0, 2), o = { d: s, re: .14, loop: 1, rv: .12 };
+        d.hit('lowreed', t, .11, { n: low, at: .015, lp: 1500, ...o }); if (!bk) d.hit('cello', t, .24, { n: low, d: .7, re: .2 });
+        hand.forEach((n, i) => { const pan = (i / (hand.length - 1) - .5) * 1.4; d.hit('linen', t, .075, { n, at: .02, off: R() * 2, pan, ...o }); d.hit('lowreed', t, .032, { n, at: .02, pan: -pan, ...o }); d.hit('reed', t, .03, { n: n + 12, at: .02, pan, ...o }); if (!bk) d.hit('tines', t + i * .018, .08, { n: n + 12, d: s - .05, re: .15, pan }); }); }); return; }
+      // Cellos step down the chord and round again.
+      const walk = [0, 12, 7, 12, 0, 7, 4, 7];
+      for (let i = 0; i < len * 2; i++) { const st = walk[i] === 4 ? hand[1] % 12 === (low + 4) % 12 ? 4 : 3 : walk[i]; add(q0 + i / 2, (d, t) => bk ? back(d, 'ollec', t, .3, { n: low + st, len: .49, rv: .05 }) : d.hit('cello', t, i % 2 ? .2 : .28, { n: low + st, d: d.b * .46, re: .05, rv: .06 })); }
+      if (bk) for (let q = 0; q < len; q += 2) add(q0 + q, (d, t) => hand.forEach((n, i) => { swell(d, 'linen', t, 2 * d.b, .07, { n, off: R(), pan: (i - 1.5) * .4, rv: .08 }); swell(d, 'lowreed', t, 2 * d.b, .025, { n, lp: 600, cut2: 3000, pan: (1.5 - i) * .4 }); }));
+      else if (wide) add(q0, (d, t) => hand.forEach((n, i) => { d.hit('linen', t, .075, { n, d: len * d.b * .97, at: .06, re: .15, loop: 1, off: R(), pan: (i - 1.5) * .45, rv: .15 }); d.hit('reed', t, .02, { n: n + 12, d: len * d.b * .97, at: .06, re: .15, loop: 1, pan: (1.5 - i) * .45, rv: .15 }); }));
+      else for (let q = 0; q < len; q++) for (const [f, g] of [[1 / 3, .8], [2 / 3, 1]]) add(q0 + q + f, (d, t) => hand.slice(1).forEach((n, i) => d.hit('lowreed', t, .042 * g, { n, d: d.b * .2, at: .008, re: .04, loop: 1, lp: 2200, pan: turn(q + f) + i * .1, rv: .08 }))); });
+    for (const [q, n, len] of lead) add(q, (d, t) => { const land = q === 6, s = stop(d, q, len * .95), o = { d: s, re: Math.min(.1, s * .3), loop: 1, rv: .12 };
+      if (bk && !land) { const s2 = len * d.b; swell(d, 'whistle', t, s2, .19, { n, lp: 1200, cut2: 6000, pan: .15, rv: .06 }); swell(d, 'reed', t, s2, .13, { n: n - 12, pan: -.2 }); back(d, 'senit', t, .22, { n: n + 12, len: len * .985, pan: -.3 }); return; }
+      if (wide || bk) { d.hit('reed', t, .17, { n, at: .03, pan: -.15, ...o }); d.hit('whistle', t, .08, { n: n + 12, at: .03, pan: .3, ...o }); d.hit('lowreed', t, .05, { n: n - 12, at: .03, ...o }); }
+      else { d.hit('whistle', t, .16, { n, at: .012, pan: turn(q) * .5, ...o }); d.hit('reed', t, .1, { n: n - 12, at: .012, pan: -.2, ...o }); }
+      if (!bk) d.hit('tines', t, .13, { n: n + 12, d: Math.min(s, .9), re: Math.min(.2, s * .4), pan: -turn(q) * .5, rv: .1 }); });
+  });
+  return record({ bpm: 140, bars: 16, seed: 31, echo: .5, feed: .08, room: .18, loud: .135, kit: ['whistle', 'reed', 'lowreed', 'linen', 'tines', 'cello', 'block', 'skin', 'brush', 'knife', 'senit', 'ollec', 'niks', 'hsurb'] }, write);
+};
+
+export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true } };

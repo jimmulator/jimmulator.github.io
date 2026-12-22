@@ -2,7 +2,7 @@
 import { Mesh } from './mesh.js';
 import { m4, quat, rng, TAU } from './math.js';
 import { Part, board, lay, rubber } from './figures.js';
-import { HFINDS } from './hollow.js';
+import { HFINDS } from './hollow.js'; import { OFINDS } from './orchard.js';
 export const START = [.1, 0, 4.9], WALK = { x: 11, z0: -12.5, z1: 6.4 };
 const BOARDS = [['inn', -5.2, -5.2, .42, 7.8, 6.5], ['tower', .75, -7.4, -.05, 3.7, 8.7], ['row', 6.0, -5.0, -.42, 7.6, 6.3], ['wing', -8.6, .2, 1.15, 3.9, 6.5], ['wing', 8.6, .6, -1.15, 3.9, 6.5]];
 const FOLK = [['baker', 4.6, -3.5, -.25, 1.85], ['granny', -5.9, -2.7, .4, 1.6], ['child', -4.9, -2.95, .3, 1.15]];
@@ -70,7 +70,7 @@ export function buildInn(R, S) {
 export const ISLES = [[-13.4, -.6, 2.7], [.4, -12.6, 3.1], [13.6, -1.2, 2.7]], FINDS = {
   inn: { bell: [-14.6, 1.1, -1.6, .5], bench: [1.6, .5, -13.6, .7], child: [14.6, .8, -2.2, .5], window: [-.92, .1, -7.05, .7], portrait: [-2.43, .1, -7.2, .6] },
   square: { well: [0, .7, -2.3, .8], baker: [4.6, 1.2, -3.5, .5], granny: [-5.9, 1.1, -2.7, .5], child: [-4.9, .8, -2.95, .35], clock: [.75, 1.6, -7.2, 1.2], pencil: [-5.27, 1.45, -5.36, .45] },
-  hollow: HFINDS };
+  hollow: HFINDS, orchard: OFINDS };
 // Where you can stand once the walls are down: the room and what is in it, the walls themselves, the bridges and the islands.
 const FLAT = [[-6, 6, -4.3, 5], [-10, -5.8, -4.4, 3], [5.8, 10, -4.4, 3], [-6.1, 6.1, -8.3, -4.2], [-11.5, -9.8, -2.4, 1.2], [9.8, 11.6, -2.6, .8], [-1.4, 2, -10.2, -8.2]], SOLID = [[-1.05, 1.05, -4.1, -2], [-4.9, -2.5, -4.9, -3.6], [3, 6.4, -3.9, -3], [5.2, 6.2, -2.4, -.5]];
 export const WIDE = { x: 16, z0: -15.5, z1: 5, ok: (x, z) => !SOLID.some(([a, b, c, d]) => x > a && x < b && z > c && z < d) && (FLAT.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d) || ISLES.some(([a, b, r]) => Math.hypot(x - a, z - b) < r * .86)) };
