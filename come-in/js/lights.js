@@ -2,6 +2,8 @@
 import { Mesh } from './mesh.js';
 import { rng, lerp, TAU } from './math.js';
 import { S, inside } from './land.js';
+import { RODS, GLOW, BEAMS } from './works.js';
+import { room } from './plan.js';
 import { SITES, TRAILS, TOWER } from './height.js';
 export const FITTINGS = [], HALOS = [], LOOPS = [], SHAFTS = []; // meshes for up close, soft glows, great floating rings, and daylight falling in
 const POOLS = new Map(), CELL = 16, R = rng(311), tube = (m, a, b, r = .06) => { m.set({ tex: 'tube', col: [1, 1, 1], sway: 0 }); m.tube([[...b, r], [...a, r]], 5, { rep: 2 }); };
@@ -30,5 +32,7 @@ LOOPS.push({ x: TOWER.x, y: 560, z: TOWER.z, r: 190, tilt: .05, turn: .008 }, { 
 const { y } = SITES.wall; export const BARS = [[1112, y + 5.6, 1622, 4, 0], [1096, y + 6.4, 1607, 3, 1], [1050, y + 6.5, 1615.5, 7, 0], [1024, y + 6, 1612, 4, 1], [1068, y + 9, 1605, 4, 0], [1040, y + 21.5, 1606, 5, 0], [1082, y + 23.6, 1617, 5, 1], [1114, y + 23, 1610, 6, 0], [1122, y + 34.6, 1620, 4, 1], [1100, y + 36, 1612, 6, 0]];
 fit(1072, 1615, 60, 170, m => { for (const [x, h, z, l, a] of BARS) { const u = a ? [0, l / 2] : [l / 2, 0]; tube(m, [x - u[0], h, z - u[1]], [x + u[0], h, z + u[1]], .07); halo(x, h, z, 4.5, { k: .5, in: 1, id: x }); } });
 // Daylight comes in at three places, and in each of them you could walk out.
-const beam = (a, b, d, drop) => { const m = new Mesh(64); m.set({ tex: 'white', fog: 0 }); const c = [.5, .5, .46], o = [0, 0, 0], q = p => p.map((v, i) => v + drop[i]); for (let k = 0; k <= 5; k++) { const t = k / 5, p = a.map((v, i) => lerp(v, b[i], t)), r = p.map((v, i) => v + d[i]); m.quad(p, r, q(r), q(p), { two: true, col: [c, c, o, o].map(v => v.map(e => e * .22)) }); } for (const t of [0, .5, 1]) { const e = d.map(v => v * t), p = a.map((v, i) => v + e[i]), r = b.map((v, i) => v + e[i]); m.quad(p, r, q(r), q(p), { two: true, col: [c, c, o, o].map(v => v.map(e => e * .22)) }); } SHAFTS.push({ m, x: a[0], y: a[1], z: a[2] }); };
+const beam = (a, b, d, drop, at) => { const m = new Mesh(64); m.set({ tex: 'white', fog: 0 }); const c = [.5, .5, .46], o = [0, 0, 0], q = p => p.map((v, i) => v + drop[i]); for (let k = 0; k <= 5; k++) { const t = k / 5, p = a.map((v, i) => lerp(v, b[i], t)), r = p.map((v, i) => v + d[i]); m.quad(p, r, q(r), q(p), { two: true, col: [c, c, o, o].map(v => v.map(e => e * .22)) }); } if (d[1]) for (const t of [0, .5, 1]) { const e = d.map(v => v * t), p = a.map((v, i) => v + e[i]), r = b.map((v, i) => v + e[i]); m.quad(p, r, q(r), q(p), { two: true, col: [c, c, o, o].map(v => v.map(e => e * .22)) }); } SHAFTS.push({ m, x: at?.x ?? a[0], y: at?.y ?? a[1], z: at?.z ?? a[2], far: at ? 110 : 70 }); };
+// The ways between: their bars of light, and the holes in their roofs.
+{ const by = new Map(); for (const r of RODS) by.has(r.room) ? by.get(r.room).push(r) : by.set(r.room, [r]); for (const [id, l] of by) { const q = room(id); fit((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, 60, 60 + Math.hypot(q.x1 - q.x0, q.z1 - q.z0) / 2, m => { for (const r of l) tube(m, r.a, r.b, r.r); }); } GLOW.forEach((g, i) => halo(g.x, g.y, g.z, g.s, { k: g.k, in: 1, id: i })); for (const b of BEAMS) { beam(b.a, b.b, b.d, b.drop, b); } }
 beam([1078, y + 30, 1603], [1092, y + 30, 1603], [0, 8, 0], [3, -7, 20]); beam([1115, y, 1627], [1120, y, 1627], [0, 4.5, 0], [-5, -1.5, -13]); beam([1026, y + 16, 1627], [1032, y + 16, 1627], [0, 4, 0], [4, -1.5, -14]);
