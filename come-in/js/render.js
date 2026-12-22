@@ -57,7 +57,7 @@ vec3 px(vec2 uv){ vec2 p = uv * uRes, f = fract(p) - .5, w = max(fwidth(p), 1e-4
 void main(){
   vec2 uv = vP; vec3 c; float edge = 1.;
   if (uFlat > .5) {
-    float a = uView.x / uView.y, A = 4. / 3.; vec2 q = (vP - .5) * (a > A ? vec2(a / A, 1.) : vec2(1., A / a)) * 1.03; vec2 r = q * (1. + uCrt * .16 * dot(q.yx, q.yx)); uv = r + .5;
+    float a = uView.x / uView.y, A = clamp(a, 4. / 3., 16. / 9.); /* as flatDraw in main.js projects it */ vec2 q = (vP - .5) * (a > A ? vec2(a / A, 1.) : vec2(1., A / a)) * 1.03; vec2 r = q * (1. + uCrt * .16 * dot(q.yx, q.yx)); uv = r + .5;
     vec2 m = smoothstep(vec2(.5), vec2(.496), abs(r)); edge = m.x * m.y;
     vec2 g = clamp(uv, .04, .96); float dd = length(max(abs(r) - .5, 0.)); vec3 room = textureLod(uI, g, 5.).rgb * .32 * exp(-dd * 5.) * step(.004, dd);
     if (edge < .01) { o = vec4(room * uFade, 1.); return; }
