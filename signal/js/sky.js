@@ -1,0 +1,12 @@
+// The time of day and what it does to the light. t runs 0 to 1 from midnight to midnight.
+import { lerp, clamp, smooth } from './math.js';
+const h = s => [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16) / 255), K = [
+  //  t   zenith    middle    horizon   toward sun  sun light            sky light           from below          fog
+  [.00, '0a0c24', '141a3c', '24304c', '2c3854', [.10, .13, .22], [.20, .24, .38], [.08, .09, .14], [40, 420]], [.22, '141a40', '343460', '6c4c64', 'a4685c', [.14, .12, .16], [.26, .26, .36], [.10, .10, .14], [30, 330]],
+  [.28, '3c5c98', 'b088a0', 'f0a878', 'ffc070', [.95, .55, .32], [.46, .42, .50], [.26, .22, .22], [30, 380]], [.36, '3478b4', '78b0c8', 'd8dcc4', 'fcecc0', [.98, .86, .62], [.56, .60, .64], [.34, .33, .26], [60, 640]],
+  [.52, '2c74bc', '64acd0', 'c4dcd4', 'f4f0d0', [1.0, .94, .76], [.60, .65, .68], [.36, .36, .28], [80, 800]], [.68, '3870ac', '88a8b4', 'f0cc94', 'ffd88c', [1.05, .78, .46], [.54, .54, .56], [.34, .30, .22], [60, 640]],
+  [.76, '383c80', 'a0587c', 'f47c44', 'ffa848', [1.05, .48, .20], [.44, .38, .46], [.26, .19, .18], [40, 480]], [.82, '1c2054', '54406c', 'a4545c', 'd87450', [.38, .20, .18], [.30, .28, .40], [.14, .12, .16], [30, 400]], [.88, '0c1030', '1c2448', '303c5c', '3c4460', [.12, .14, .22], [.22, .25, .38], [.09, .10, .14], [40, 420]]].map(k => [k[0], h(k[1]), h(k[2]), h(k[3]), h(k[4]), k[5], k[6], k[7], k[8]]);
+export function light(t, storm = 0) {
+  t = ((t % 1) + 1) % 1; let i = K.length - 1; while (i > 0 && K[i][0] > t) i--; const a = K[i], b = K[(i + 1) % K.length], u = clamp((t - a[0]) / ((b[0] || 1) - a[0]), 0, 1), v = n => a[n].map((q, k) => lerp(q, b[n][k], u)), day = Math.sin((t - .25) * 6.28319), A = (t - .25) * 6.28319, up = day > -.05, az = up ? A : A + Math.PI, s = up ? Math.max(.09, day) : .6, n = Math.hypot(Math.cos(az), s, .45), g = (c, k) => { const l = c[0] * .3 + c[1] * .6 + c[2] * .1; return c.map((q, i) => lerp(q, l * [.72, .8, .84][i], k)); }, e = { zen: v(1), mid: v(2), fog: v(3), fogS: v(4), sunC: v(5), amb: v(6), gnd: v(7), fogR: v(8), sun: [Math.cos(az) / n, s / n, .45 / n], lamp: [1.0, .56, .24], glow: 1.05, halo: 1, up, day };
+  if (storm > 0) { for (const k of ['zen', 'mid', 'fog', 'fogS']) e[k] = g(e[k], storm * .85).map(q => q * lerp(1, .72, storm)); e.sunC = e.sunC.map(q => q * lerp(1, .25, storm)); e.fogR = [e.fogR[0] * lerp(1, .3, storm), e.fogR[1] * lerp(1, .5, storm)]; } return e;
+}
