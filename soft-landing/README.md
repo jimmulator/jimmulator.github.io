@@ -1,20 +1,25 @@
-# Flight workbench
+# Soft Landing
 
-Not a game yet, and not on any channel: the flying itself, with plain stand-ins, waiting for a theme.
+A flying bounty hunter game, one of the Dead Air games. A ship that hovers, a garden city full of flying traffic, and one car in it that somebody would like back. For the Quest Browser and ordinary screens. No build step and no libraries.
 
-`js/flight.js` the aircraft (lift, drag, stalls, wheels, rising air) and the seat that keeps the view calm. `js/input.js` the stick and throttle you take hold of, thumbsticks, keys and mouse. `js/pilot.js` stand-in opponents. `js/lab.js` the test land. `js/render.js` the PS1 picture, with a comfort tunnel.
+A bounty goes like this. Clues come over the radio while you fly. Look at cars and hold the scanner on them until one fits everything. Hail it, and it runs. Hush its engine without hitting anybody else, then catch it on a line before it falls on somebody, carry it home underneath you, and set it down like an egg. Everything you bump, wet or drop comes out of your pay. (`js/cases.js` spoils what they stole.)
 
-| | Quest | Keyboard |
-|---|---|---|
-| Stick | Right grip, then move or tilt your hand. Twist for rudder | Mouse or arrows |
-| Throttle | Left grip, then push or pull. It stays where you leave it | W / S |
-| Rudder | Left thumbstick | A / D |
-| Fire / brakes | Right trigger / left trigger | Space / B |
-| Flaps | X | F |
-| Comfort: gentle, middle, bolted down | Y | C |
-| Outside view | A | V |
-| Back to the runway | B | R |
-| Sit where you are now | Press right stick | - |
-| Thumbsticks instead of the stick and throttle | Press left stick | - |
+| | Quest | Keyboard and mouse | Gamepad |
+|---|---|---|---|
+| Steer | Right grip takes the stick: move or tilt your hand, twist to turn | Mouse | Left stick |
+| Power | Left grip takes the throttle. It stays where you leave it; all the way back brakes | W, S or wheel | RB, LB |
+| Climb and sink, turn on the spot | Left thumbstick | Space, C | Right stick |
+| Slide sideways while hovering | Lean the stick | A, D | - |
+| Scan | Look at a car, hold left trigger | Point, hold right button | LT |
+| Hush | Right trigger, nose on the ring | Left button | RT |
+| Hail, throw the line | A | E | A |
+| Outside view | B | V | Y |
+| Comfort: gentle, middle, bolted down | X | B | - |
+| Menu (also: thumbsticks instead of stick and throttle) | Y | Esc | Start |
+| Sit here from now on | Press a thumbstick | - | - |
 
-`node test/feel.mjs` checks the flying against what a light aircraft does. `node test/vr.mjs <iwer.min.js>` takes off in Meta's WebXR emulator. `node test/look.mjs` takes stills.
+GENTLE keeps the horizon level and closes the edges of the view in hard turns. BOLTED DOWN leans you with the ship.
+
+`js/ship.js` is the ship: jets that hold it still and wings that take over between 70 and 170 km/h, built on the aircraft in `js/flight.js`. `js/city.js` is the plan of the city, what is solid, and the roads. `js/cases.js` makes bounties and traffic from a number, so they never run out, and no other car ever fits all three clues. `js/game.js` runs the job and `js/view.js`, `js/hud.js` and `js/tex.js` draw it. `js/input.js` is every way of holding on, `js/sound.js` everything you hear except the music, which is written as notes in `music/compose.js` and baked by `music/bake.mjs`. Money, bounties and settings are kept in localStorage under `softlanding`.
+
+Tests: `node test/fly.mjs` checks the ship. `node test/bounty.mjs [how many] [first rank]` has a test pilot play whole bounties. `node test/vr.mjs <iwer.min.js> [folder]` works every control in Meta's WebXR emulator. `node test/look.mjs <folder>` takes stills, `node test/film.mjs` films the menu's channel. Run `node test/version.mjs` here before every release, so browsers fetch the new files.
