@@ -10,7 +10,8 @@ import { Mesh } from './mesh.js';
 import * as racer from './traces/racer.js';
 import * as letter from './traces/letter.js';
 import * as cont from './traces/continue.js';
-const GAMES = [racer, letter, cont];
+import * as serving from './traces/serving.js';
+const GAMES = [racer, letter, cont, serving];
 
 const KEEP = 'deadairRoom', load = () => { try { return JSON.parse(localStorage[KEEP] || '{}'); } catch { return {}; } };
 export const saved = k => { try { return JSON.parse(localStorage[k] || '{}') || {}; } catch { return {}; } };

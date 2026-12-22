@@ -4,5 +4,6 @@ export const CHANNELS = [
   { id: 'racer', name: 'DEAD AIR GRAND PRIX', line: 'TEN ROADS THAT SHOULD NOT EXIST', game: at('ps1-vr-racer/js/channel.js'), href: at('ps1-vr-racer/'), film: { src: at('img/racer.jpg'), n: 14, rows: 10, fps: 10 }, song: at('ps1-vr-racer/music/sea.mp3') },
   { id: 'letter', name: 'GOODNIGHT, PIM', line: 'EVERYONE IS ASLEEP. THE POST STILL HAS TO GO.', game: at('dead-letter/js/channel.js'), href: at('dead-letter/'), film: { src: at('img/letter.jpg'), n: 14, rows: 15, fps: 10 }, song: at('dead-letter/music/asleep.mp3') },
   { id: 'continue', name: 'CONTINUE?', line: 'THEY HAVE BEEN WAITING FOR YOU SINCE 1999.', game: at('continue/js/channel.js'), href: at('continue/'), film: { src: at('img/continue.jpg'), n: 14, rows: 8, fps: 10 }, song: at('continue/music/town.mp3') },
+  { id: 'serving', name: 'NOW SERVING', line: 'PLEASE TAKE A SEAT. IT SHOULD ONLY BE A MINUTE.', game: at('now-serving/js/channel.js'), href: at('now-serving/'), film: { src: at('img/serving.jpg'), n: 14, rows: 6, fps: 10 }, song: at('now-serving/music/wait.mp3') },
   { id: 'watch', name: '' },
 ];
