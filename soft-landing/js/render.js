@@ -40,10 +40,10 @@ void main(){
   c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, uMask);
 }`;
 const SKYVS = COMMON + `
-layout(location=0) in vec3 aP; uniform mat4 uVP; uniform vec3 uCam, uZen, uMid, uFog, uFogS, uSun, uSunC; out vec3 vC;
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform vec3 uCam, uZen, uMid, uFog, uFogS, uSun, uSunC, uLow; out vec3 vC;
 void main(){ vec3 d = normalize(aP); vec4 c = uVP * vec4(uCam + d * 900., 1.); gl_Position = c.xyww;
   float h = d.y, s = max(dot(d, uSun), 0.); vec3 hor = mix(uFog, uFogS, pow(s, 4.));
-  vC = h < .0 ? mix(hor, vec3(.035, .02, .09), min(1., -h / .10)) : h < .22 ? mix(hor, uMid, h / .22) : mix(uMid, uZen, min(1., (h - .22) / .5)); vC += uSunC * (pow(s, 24.) * .45 + pow(s, 5.) * .12); }`;
+  vC = h < .0 ? mix(hor, uLow, min(1., -h / .10)) : h < .22 ? mix(hor, uMid, h / .22) : mix(uMid, uZen, min(1., (h - .22) / .5)); vC += uSunC * (pow(s, 24.) * .45 + pow(s, 5.) * .12); }`;
 const SKYFS = COMMON + `
 in vec3 vC; uniform vec2 uDO; uniform float uDither; out vec4 o; const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.);
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3; vec3 c = vC; c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, 1.); }`;
@@ -119,14 +119,14 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     // Line the dither grid up at infinity, so the eyes agree on where it is.
     const DO = [-Math.round(P[8] * w / 2 + w / 2) + 4096, -Math.round(P[9] * h / 2 + h / 2) + 4096];
-    const com = { uVP: VP, uCV: centre, uP0: [P[0], P[5]], uGrid: 1 / density, uAffine: o.affine, uDither: o.dither, uTime: scene.time, uCam: view.pos, uSun: e.sun, uSunC: e.sunC, uAmb: e.amb, uGnd: e.gnd, uFog: e.fog, uFogS: e.fogS, uLamp: e.lamp, uFogR: e.fogR, uZen: e.zen, uMid: e.mid, uHL: scene.head.p, uHD: scene.head.d, uBeam: scene.head.c, uMask: 1, uGlow: e.glow, uDO: DO, uT: 0, uAlpha: 1, uTint: [1, 1, 1], uScroll: 0 };
+    const com = { uVP: VP, uCV: centre, uP0: [P[0], P[5]], uGrid: 1 / density, uAffine: o.affine, uDither: o.dither, uTime: scene.time, uCam: view.pos, uSun: e.sun, uSunC: e.sunC, uAmb: e.amb, uGnd: e.gnd, uFog: e.fog, uFogS: e.fogS, uLamp: e.lamp, uFogR: e.fogR, uZen: e.zen, uMid: e.mid, uLow: e.low || [.035, .02, .09], uHL: scene.head.p, uHD: scene.head.d, uBeam: scene.head.c, uMask: 1, uGlow: e.glow, uDO: DO, uT: 0, uAlpha: 1, uTint: [1, 1, 1], uScroll: 0 };
     const vis = b => { for (let k = 0; k < 5; k++) { const s = k & 1 ? -1 : 1, r = k >> 1; let a, bb, c, d; if (k < 4) { a = VP[3] + s * VP[r]; bb = VP[7] + s * VP[4 + r]; c = VP[11] + s * VP[8 + r]; d = VP[15] + s * VP[12 + r]; } else { a = VP[3]; bb = VP[7]; c = VP[11]; d = VP[15]; } if (a * b.c[0] + bb * b.c[1] + c * b.c[2] + d < -b.r * Math.hypot(a, bb, c)) return false; } return true; };
-    const put = (g, pr, q, add) => { pr.set({ uM: q?.m || this.id, uExp: q?.exp ?? 1, uSnap: o.snap * (q?.snap ?? 1), uAffine: o.affine * (q?.affine ?? 1), uTint: q?.tint || [1, 1, 1], uScroll: q?.anim ? 1 : 0, uGlow: q?.glow ?? e.glow, uAlpha: q?.alpha ?? 1, uMask: add ? 0 : q?.hole ? 0 : 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c, ...(q?.env || null) }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; };
+    const put = (g, pr, q, add) => { pr.set({ uM: q?.m || this.id, uExp: q?.exp ?? 1, uSnap: o.snap * (q?.snap ?? 1), uAffine: o.affine * (q?.affine ?? 1), uTint: q?.tint || [1, 1, 1], uScroll: q?.anim ? 1 : 0, uGlow: q?.glow ?? e.glow, uAlpha: q?.alpha ?? 1, uMask: add ? 0 : q?.hole ? 0 : 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uFog: e.fog, uFogS: e.fogS, uFogR: e.fogR, uBeam: scene.head.c, ...(q?.env || null) }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; };
     const far = b => !b.far && Math.hypot(b.c[0] - view.pos[0], b.c[2] - view.pos[2]) - b.r > e.fogR[1] * 1.02;
     for (const kind of ['op', 'cut']) {
       const pr = this.p[kind]; gl.useProgram(pr.p); pr.set(com); if (kind === 'cut') gl.disable(gl.CULL_FACE);
       for (const d of scene.dyn) if (d.g[kind]) put(d.g[kind], pr, d);
-      pr.set({ uM: this.id, uExp: 1, uSnap: o.snap, uAffine: o.affine, uTint: [1, 1, 1], uScroll: 0, uGlow: e.glow, uAlpha: 1, uMask: 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c });
+      pr.set({ uM: this.id, uExp: 1, uSnap: o.snap, uAffine: o.affine, uTint: [1, 1, 1], uScroll: 0, uGlow: e.glow, uAlpha: 1, uMask: 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uFog: e.fog, uFogS: e.fogS, uFogR: e.fogR, uBeam: scene.head.c });
       for (const c of scene.chunks) { const g = c[kind]; if (g && !far(g) && vis(g)) { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; } }
     }
     gl.useProgram(this.p.sky.p); this.p.sky.set(com); gl.bindVertexArray(this.sky.vao); gl.drawElements(gl.TRIANGLES, this.sky.n, gl.UNSIGNED_SHORT, 0);
