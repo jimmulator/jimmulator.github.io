@@ -31,12 +31,14 @@ void main(){
   float q = mix(1., max(c.w, 1.2), uAffine); vU = vec3(aU * q, q); vL = aX.x + hi * 256.;
 }`;
 const FS = cut => COMMON + `
-in vec3 vU; in vec3 vC; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; out vec4 o;
+in vec3 vU; in vec3 vC; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask, uFade, uPale; out vec4 o;
 const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.);
 void main(){
   vec4 t = texture(uT, vec3(vU.xy / vU.z, vL), -.9);
-  ${cut ? 'if (t.a < .3) discard;' : ''}
+  // uFade: how much of it is there, by the pixel. Below zero, how much of it has gone: the two fit together like a zip. uPale: how much of its color is only pencil.
+  ${cut ? `if (t.a < .3) discard; if (uFade < 1.) { ivec2 q = ivec2(gl_FragCoord.xy + uDO) & 3; float k = (B[q.y * 4 + q.x] + 4.25 + .5 * float(q.y >> 1)) / 8.; if (uFade < 0. ? k < -uFade : k >= uFade) discard; }` : ''}
   vec3 c = t.a > .75 ? t.rgb * uGlow : min(t.rgb * vC, 1.);
+  ${cut ? 'c = mix(c, vec3(.46, .48, .60) + dot(c, vec3(.3, .5, .2)) * vec3(.56, .54, .46), uPale);' : ''}
   c = mix(c, vF.rgb, t.a > .75 ? vF.a * .8 : vF.a) * uAlpha;
   ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3;
   c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, uMask);
@@ -121,14 +123,14 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     // Line the dither grid up at infinity, so the eyes agree on where it is.
     const DO = [-Math.round(P[8] * w / 2 + w / 2) + 4096, -Math.round(P[9] * h / 2 + h / 2) + 4096];
-    const com = { uVP: VP, uCV: centre, uP0: [P[0], P[5]], uGrid: 1 / density, uAffine: o.affine, uDither: o.dither, uTime: scene.time, uCam: view.pos, uSun: e.sun, uSunC: e.sunC, uAmb: e.amb, uGnd: e.gnd, uFog: e.fog, uFogS: e.fogS, uLamp: e.lamp, uFogR: e.fogR, uZen: e.zen, uMid: e.mid, uHL: scene.head.p, uHD: scene.head.d, uBeam: scene.head.c, uMask: 1, uGlow: e.glow, uDO: DO, uT: 0, uAlpha: 1, uTint: [1, 1, 1], uScroll: 0 };
+    const com = { uVP: VP, uCV: centre, uP0: [P[0], P[5]], uGrid: 1 / density, uAffine: o.affine, uDither: o.dither, uTime: scene.time, uCam: view.pos, uSun: e.sun, uSunC: e.sunC, uAmb: e.amb, uGnd: e.gnd, uFog: e.fog, uFogS: e.fogS, uLamp: e.lamp, uFogR: e.fogR, uZen: e.zen, uMid: e.mid, uHL: scene.head.p, uHD: scene.head.d, uBeam: scene.head.c, uMask: 1, uGlow: e.glow, uDO: DO, uT: 0, uAlpha: 1, uFade: 1, uPale: 0, uTint: [1, 1, 1], uScroll: 0 };
     const vis = b => { for (let k = 0; k < 5; k++) { const s = k & 1 ? -1 : 1, r = k >> 1; let a, bb, c, d; if (k < 4) { a = VP[3] + s * VP[r]; bb = VP[7] + s * VP[4 + r]; c = VP[11] + s * VP[8 + r]; d = VP[15] + s * VP[12 + r]; } else { a = VP[3]; bb = VP[7]; c = VP[11]; d = VP[15]; } if (a * b.c[0] + bb * b.c[1] + c * b.c[2] + d < -b.r * Math.hypot(a, bb, c)) return false; } return true; };
-    const put = (g, pr, q, add) => { pr.set({ uM: q?.m || this.id, uExp: q?.exp ?? 1, uSnap: o.snap * (q?.snap ?? 1), uAffine: o.affine * (q?.affine ?? 1), uTint: q?.tint || [1, 1, 1], uScroll: q?.anim ? 1 : 0, uGlow: q?.glow ?? e.glow, uAlpha: q?.alpha ?? 1, uMask: add ? 0 : q?.hole ? 0 : 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c, ...(q?.env || null) }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; };
+    const put = (g, pr, q, add) => { pr.set({ uM: q?.m || this.id, uExp: q?.exp ?? 1, uSnap: o.snap * (q?.snap ?? 1), uAffine: o.affine * (q?.affine ?? 1), uTint: q?.tint || [1, 1, 1], uScroll: q?.anim ? 1 : 0, uGlow: q?.glow ?? e.glow, uAlpha: q?.alpha ?? 1, uFade: q?.fade ?? 1, uPale: q?.pale ?? 0, uMask: add ? 0 : q?.hole ? 0 : 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c, ...(q?.env || null) }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; };
     const far = b => !b.far && Math.hypot(b.c[0] - view.pos[0], b.c[2] - view.pos[2]) - b.r > e.fogR[1] * 1.02;
     for (const kind of ['op', 'cut']) {
       const pr = this.p[kind]; gl.useProgram(pr.p); pr.set(com); if (kind === 'cut') gl.disable(gl.CULL_FACE);
-      for (const d of scene.dyn) if (d.g[kind]) put(d.g[kind], pr, d);
-      pr.set({ uM: this.id, uExp: 1, uSnap: o.snap, uAffine: o.affine, uTint: [1, 1, 1], uScroll: 0, uGlow: e.glow, uAlpha: 1, uMask: 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c });
+      for (const d of scene.dyn) if (d.g[kind] && (kind === 'cut' || d.fade === undefined)) put(d.g[kind], pr, d); if (kind === 'cut') { gl.enable(gl.CULL_FACE); for (const d of scene.dyn) if (d.g.op && d.fade !== undefined) put(d.g.op, pr, d); gl.disable(gl.CULL_FACE); } // whatever is half there goes with the things that have holes
+      pr.set({ uM: this.id, uExp: 1, uSnap: o.snap, uAffine: o.affine, uTint: [1, 1, 1], uScroll: 0, uGlow: e.glow, uAlpha: 1, uFade: 1, uPale: 0, uMask: 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c });
       for (const c of scene.chunks) { const g = c[kind]; if (g && !far(g) && vis(g)) { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; } }
     }
     gl.useProgram(this.p.sky.p); this.p.sky.set(com); gl.bindVertexArray(this.sky.vao); gl.drawElements(gl.TRIANGLES, this.sky.n, gl.UNSIGNED_SHORT, 0);

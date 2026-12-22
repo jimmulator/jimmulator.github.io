@@ -76,7 +76,7 @@ export function buildOrchard(R) {
 // mend: how many of the four rows are ripe, with fractions. drift: how far the petals have gone, up being forwards. coil: how much of the peel is out.
 export function drawOrchard(O, dyn, t, o) {
   const id = [0, 0, 0, 1], M = (p = [0, 0, 0], q = id, s = 1) => m4.fromQP(m4.create(), q, p, s), { mend = 0, drift = t, coil = 0, spin = 0 } = o;
-  const turn = (g, k) => { if (k < 1) dyn.push({ g: g.was, m: M(), alpha: k > 0 ? 1 - k : undefined, glow: 1 + Math.sin(k * Math.PI) * .6 }); if (k > 0) dyn.push({ g: g.ripe, m: M(), alpha: k < 1 ? k : undefined, glow: 1 + Math.sin(k * Math.PI) * .6 }); };
+  const turn = (g, k) => { if (k < 1) dyn.push({ g: g.was, m: M(), fade: k > 0 ? -k : undefined, glow: 1 + Math.sin(k * Math.PI) * .6 }); if (k > 0) dyn.push({ g: g.ripe, m: M(), fade: k < 1 ? k : undefined, glow: 1 + Math.sin(k * Math.PI) * .6 }); };
   O.rows.forEach((g, i) => turn(g, clamp(mend - i, 0, 1))); turn(O.old, clamp(mend - 3, 0, 1)); dyn.push({ g: O.wash, m: M(), anim: 1 }); dyn.push({ g: O.glow, m: M(), glow: 1 }); dyn.push({ g: O.seat, m: M([SWING[0], 2.68, SWING[1]], quat.axis(1, 0, 0, Math.sin(t * 1.15) * .34)) });
   const y = ((drift * .55) % 9 + 9) % 9; for (const k of [0, 1]) dyn.push({ g: O.drift, m: M([Math.sin(t * .3) * .4, y - k * 9, Math.cos(t * .23) * .4]), snap: 0 });
   if (coil > 0) dyn.push({ g: O.coil, m: M([0, (1 - smooth(0, 1, coil)) * 17, 0], quat.axis(0, 1, 0, spin)) });

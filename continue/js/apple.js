@@ -47,7 +47,7 @@ export const APPLE = {
     M => M.said.told === 'told' ? w('Bram looked at my arm when we came in. He did the voice. He said, \'It\'s coming along nicely.\'') : w('Bram looked at my arm when we came in. He knows, doesn\'t he? He did the VOICE. \'It\'s coming along nicely.\''),
     { ask: [
       { say: 'He was being kind.', do: like('bram'), then: [w('I know! That\'s what\'s SCARY! He\'s only that kind when it\'s bad!')] },
-      { say: 'Do you want the truth?', do: like('wick', 2), then: [w('...Not today. But I want somebody to have it. Can you just HAVE it, for me? In your pocket?'), n('(You close your glove on nothing, and put the nothing in your pocket. He watches you do it.)'), w('Okay. Cool. Thanks.')] },
+      { say: 'Do you want the truth?', do: say('pocket', 'kept', like('wick', 2)), then: [w('...Not today. But I want somebody to have it. Can you just HAVE it, for me? In your pocket?'), n('(You close your glove on nothing, and put the nothing in your pocket. He watches you do it.)'), w('Okay. Cool. Thanks.')] },
       { say: 'Let me see that arm.', do: like('wick'), then: [n('(He holds it up. You can see an apple tree through it.)'), w('It\'s a good view, though, right?')] },
     ] },
   ], [w('I had an apple off that tree. It went back. I\'ve still got the taste, but it\'s running out.')], [w('If I lie on a bed do I HAVE to be sick?')]],
