@@ -1,7 +1,7 @@
 // The "console": draws the world into a small framebuffer with the PlayStation's habits (wobbling vertices,
 // affine textures, 5-bit colour, ordered dither, vertex light) and shows that picture softly.
 // Grew out of the renderer of Continue?, which grew out of the Dead Air menu's. New here: pictures that are repainted
-// while you wait, a test for whether you could possibly have seen a thing, and white-out.
+// while you wait, a test for whether you could possibly have seen a thing, white-out, and a hole that opens in one world and shows another.
 import { m4 } from './math.js';
 import { S, LIVE, tiles } from './tex.js';
 import { STRIDE } from './mesh.js';
@@ -12,7 +12,7 @@ const VS = COMMON + `
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aU; layout(location=2) in vec4 aN; layout(location=3) in vec4 aC; layout(location=4) in vec4 aX;
 uniform mat4 uVP, uCV, uM; uniform vec2 uP0; uniform float uGrid, uSnap, uAffine, uTime, uExp, uScroll;
 uniform vec3 uCam, uSun, uSunC, uAmb, uGnd, uFog, uFogS, uLamp, uHL, uHD, uTint; uniform vec2 uFogR; uniform float uGlow; uniform vec3 uBeam;
-out vec3 vU; out vec3 vC, vK; out vec4 vF; flat out float vL;
+out vec3 vU; out vec3 vC, vK, vW; out vec4 vF; flat out float vL;
 void main(){
   vec4 w = uM * vec4(aP, 1.); vec3 n = mat3(uM) * aN.xyz / max(length(uM[0].xyz), 1e-4);
   float hi = floor(aX.w * .5 + .01); if (aX.w - hi * 2. > .5) { vec2 r = normalize(uCam.xz - w.xz + vec2(1e-4)); w.xyz += vec3(r.y, 0., -r.x) * aN.x * 63. * length(uM[0].xyz) + vec3(0., aN.y * 63., 0.); n = vec3(r.x * .5, .8, r.y * .5); }
@@ -21,7 +21,7 @@ void main(){
   vec3 cv = (uCV * w).xyz;                                  // seen from between the eyes, so both eyes wobble together
   if (cv.z < -.2 && uSnap > 0.) { vec2 t = cv.xy / -cv.z; vec2 d = (floor(t / uGrid + .5) * uGrid - t); c.xy += d * uP0 * c.w * uSnap; }
   gl_Position = c;
-  vec3 e = w.xyz - uCam; float dist = length(e); vec3 dir = e / max(dist, .01);
+  vec3 e = w.xyz - uCam; vW = e; float dist = length(e); vec3 dir = e / max(dist, .01);
   float ex = aN.w * uExp, h = n.y * .5 + .5;
   vec3 l = (mix(uGnd, uAmb, h) + uSunC * max(dot(n, uSun), 0.)) * mix(.2, 1., ex) + uLamp * aC.a * mix(1.6, 1., ex);
   vec3 hd = w.xyz - uHL; float hl = length(hd); hd /= max(hl, .1);     // the television lights the room, corner by corner
@@ -31,25 +31,27 @@ void main(){
   vF = vec4(mix(uFog, uFogS, pow(max(dot(dir, uSun), 0.), 4.)) * mix(.35, 1., ex), f);
   float q = mix(1., max(c.w, 1.2), uAffine); vU = vec3(aU * q, q); vL = aX.x + hi * 256.;
 }`;
-const FS = cut => COMMON + `
-in vec3 vU; in vec3 vC, vK; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; out vec4 o;
-const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.);
+// Through a hole in the world: this side of it or that. uPort: which way it is and how wide (radians).
+const PORT = `uniform vec4 uPort; uniform float uSide, uPortT; vec3 port(vec3 c, vec3 w){ vec3 d = normalize(w); float a = uPort.w + .05 * sin(d.x * 11. + uPortT * 5.) * sin(d.y * 13. - uPortT * 4.) * min(1., uPort.w * 3.) - acos(clamp(dot(d, uPort.xyz), -1., 1.)); if (a * uSide < 0.) discard; return mix(c, vec3(1., .93, .7), clamp(1.2 - abs(a) * 26., 0., 1.)); }`;
+const FS = (cut, port) => COMMON + `
+in vec3 vU; in vec3 vC, vK, vW; in vec4 vF; flat in float vL; uniform sampler2DArray uT; uniform vec2 uDO; uniform float uGlow, uDither, uAlpha, uMask; out vec4 o;
+const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.); ${port ? PORT : ''}
 void main(){
   vec4 t = texture(uT, vec3(vU.xy / vU.z, vL), -.9);
   ${cut ? 'if (t.a < .3) discard;' : ''}
   vec3 c = t.a > .75 ? min(t.rgb * vK * uGlow, 1.) : min(t.rgb * vC, 1.);
-  c = mix(c, vF.rgb, t.a > .75 ? vF.a * .8 : vF.a) * uAlpha;
+  c = mix(c, vF.rgb, t.a > .75 ? vF.a * .8 : vF.a) * uAlpha; ${port ? 'c = mix(port(c, vW), c, 1. - uMask);' : ''}
   ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3;
   c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, uMask);
 }`;
 const SKYVS = COMMON + `
-layout(location=0) in vec3 aP; uniform mat4 uVP; uniform vec3 uCam, uZen, uMid, uLow, uFog, uFogS, uSun, uSunC; out vec3 vC;
-void main(){ vec3 d = normalize(aP); vec4 c = uVP * vec4(uCam + d * 900., 1.); gl_Position = c.xyww;
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform vec3 uCam, uZen, uMid, uLow, uFog, uFogS, uSun, uSunC; out vec3 vC, vW;
+void main(){ vec3 d = normalize(aP); vW = d; vec4 c = uVP * vec4(uCam + d * 900., 1.); gl_Position = c.xyww;
   float h = d.y, s = max(dot(d, uSun), 0.); vec3 hor = mix(uFog, uFogS, pow(s, 4.));
   vC = h < .0 ? mix(hor, uLow, min(1., -h / .30)) : h < .22 ? mix(hor, uMid, h / .22) : mix(uMid, uZen, min(1., (h - .22) / .5)); vC += uSunC * (pow(s, 24.) * .45 + pow(s, 5.) * .12); }`;
-const SKYFS = COMMON + `
-in vec3 vC; uniform vec2 uDO; uniform float uDither; out vec4 o; const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.);
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3; vec3 c = vC; c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, 1.); }`;
+const SKYFS = port => COMMON + `
+in vec3 vC, vW; uniform vec2 uDO; uniform float uDither; out vec4 o; const float B[16] = float[](-4.,0.,-3.,1.,2.,-2.,3.,-1.,-3.,1.,-4.,0.,3.,-1.,2.,-2.); ${port ? PORT : ''}
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy + uDO) & 3; vec3 c = vC; ${port ? 'c = port(c, vW);' : ''} c = mix(c, floor(clamp(c * 255. + B[p.y * 4 + p.x], 0., 255.) / 8.) * 8. / 248., uDither); o = vec4(c, 1.); }`;
 const QVS = COMMON + `
 uniform vec4 uR; uniform mat4 uMVP; uniform float u3D; out vec2 vP; void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); vP = p; gl_Position = u3D > .5 ? uMVP * vec4(p * 2. - 1., 0., 1.) : vec4(uR.xy + p * uR.zw, 0., 1.); }`;
 const TUBE = COMMON + `
@@ -83,7 +85,7 @@ export function inView(VP, c, r) { for (let k = 0; k < 5; k++) { const s = k & 1
 export class Renderer {
   constructor(canvas) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, xrCompatible: true, powerPreference: 'high-performance' }); if (!gl) throw Error('This browser has no WebGL 2.');
-    this.p = { op: this.prog(VS, FS(false)), cut: this.prog(VS, FS(true)), sky: this.prog(SKYVS, SKYFS), tube: this.prog(QVS, TUBE), ovl: this.prog(QVS, OVL) };
+    this.p = { op: this.prog(VS, FS(false)), cut: this.prog(VS, FS(true)), sky: this.prog(SKYVS, SKYFS(false)), op2: this.prog(VS, FS(false, true)), cut2: this.prog(VS, FS(true, true)), sky2: this.prog(SKYVS, SKYFS(true)), tube: this.prog(QVS, TUBE), ovl: this.prog(QVS, OVL) };
     this.opt = { grid: 1, affine: .8, snap: 1, dither: 1, crt: 1 }; this.targets = []; this.empty = gl.createVertexArray(); this.id = m4.create(); this.stats = { tris: 0, draws: 0 };
     const sp = [], si = []; const nu = 24, el = [-.35, -.05, 0, .06, .13, .22, .36, .55, .8, 1]; for (const e of el) for (let i = 0; i <= nu; i++) { const a = i / nu * 6.28318, r = Math.sqrt(1 - e * e); sp.push(Math.cos(a) * r, e, Math.sin(a) * r); } for (let j = 0; j + 1 < el.length; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; si.push(a, a + 1, b + 1, a, b + 1, b); }
     this.sky = { vao: gl.createVertexArray(), n: si.length }; gl.bindVertexArray(this.sky.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sp), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(si), gl.STATIC_DRAW); gl.bindVertexArray(null);
@@ -123,29 +125,34 @@ export class Renderer {
 
   // view: { pos, world (camera matrix), proj }. centre: view matrix between the eyes.
   draw(i, view, centre, scene, density) {
-    const gl = this.gl, P = view.proj, o = this.opt, w = Math.max(16, Math.round(2 / P[0] * density)), h = Math.max(16, Math.round(2 / P[5] * density)), T = this.target(i, w, h), e = scene.env;
+    const gl = this.gl, P = view.proj, o = this.opt, w = Math.max(16, Math.round(2 / P[0] * density)), h = Math.max(16, Math.round(2 / P[5] * density)), T = this.target(i, w, h);
     const V = m4.invRigid(this.V ||= m4.create(), view.world), VP = m4.mul(this.VP ||= m4.create(), P, V);
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fb); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    if (scene.next) { this.pass(view, VP, centre, scene, density, w, h, -1, scene.port, scene.time); this.pass(view, VP, centre, scene.next, density, w, h, 1, scene.port, scene.time); } else this.pass(view, VP, centre, scene, density, w, h, 0);
+    gl.disable(gl.BLEND); gl.depthMask(true);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.generateMipmap(gl.TEXTURE_2D); return T;
+  }
+  // One world. side: 0 all of it, 1 only what shows through the hole, -1 only what is round it.
+  pass(view, VP, centre, scene, density, w, h, side, port, portT = 0) {
+    const gl = this.gl, P = view.proj, o = this.opt, e = scene.env, k2 = side ? '2' : ''; gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
     // Line the dither grid up at infinity, so the eyes agree on where it is.
     const DO = [-Math.round(P[8] * w / 2 + w / 2) + 4096, -Math.round(P[9] * h / 2 + h / 2) + 4096];
-    const com = { uVP: VP, uCV: centre, uP0: [P[0], P[5]], uGrid: 1 / density, uAffine: o.affine, uDither: o.dither, uTime: scene.time, uCam: view.pos, uSun: e.sun, uSunC: e.sunC, uAmb: e.amb, uGnd: e.gnd, uFog: e.fog, uFogS: e.fogS, uLamp: e.lamp, uFogR: e.fogR, uZen: e.zen, uMid: e.mid, uLow: e.low, uHL: scene.head.p, uHD: scene.head.d, uBeam: scene.head.c, uMask: 1, uGlow: e.glow, uDO: DO, uT: 0, uAlpha: 1, uTint: [1, 1, 1], uScroll: 0 };
+    const com = { uVP: VP, uCV: centre, uP0: [P[0], P[5]], uGrid: 1 / density, uAffine: o.affine, uDither: o.dither, uTime: scene.time, uCam: view.pos, uSun: e.sun, uSunC: e.sunC, uAmb: e.amb, uGnd: e.gnd, uFog: e.fog, uFogS: e.fogS, uLamp: e.lamp, uFogR: e.fogR, uZen: e.zen, uMid: e.mid, uLow: e.low, uHL: scene.head.p, uHD: scene.head.d, uBeam: scene.head.c, uMask: 1, uGlow: e.glow, uDO: DO, uT: 0, uAlpha: 1, uTint: [1, 1, 1], uScroll: 0, uPort: port || [0, 0, -1, 0], uSide: side, uPortT: portT };
     const vis = b => inView(VP, b.c, b.r);
     const put = (g, pr, q, add) => { pr.set({ uM: q?.m || this.id, uExp: q?.exp ?? 1, uSnap: o.snap * (q?.snap ?? 1), uAffine: o.affine * (q?.affine ?? 1), uTint: q?.tint || [1, 1, 1], uScroll: q?.anim ? 1 : 0, uGlow: q?.glow ?? e.glow, uAlpha: q?.alpha ?? 1, uMask: add ? 0 : q?.hole ? 0 : 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c, ...(q?.env || null) }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; };
     const far = b => !b.far && Math.hypot(b.c[0] - view.pos[0], b.c[2] - view.pos[2]) - b.r > e.fogR[1] * 1.02;
     for (const kind of ['op', 'cut']) {
-      const pr = this.p[kind]; gl.useProgram(pr.p); pr.set(com); if (kind === 'cut') gl.disable(gl.CULL_FACE);
+      const pr = this.p[kind + k2]; gl.useProgram(pr.p); pr.set(com); if (kind === 'cut') gl.disable(gl.CULL_FACE);
       for (const d of scene.dyn) if (d.g[kind]) put(d.g[kind], pr, d);
       pr.set({ uM: this.id, uExp: 1, uSnap: o.snap, uAffine: o.affine, uTint: [1, 1, 1], uScroll: 0, uGlow: e.glow, uAlpha: 1, uMask: 1, uAmb: e.amb, uGnd: e.gnd, uSunC: e.sunC, uBeam: scene.head.c });
       for (const c of scene.chunks) { const g = c[kind]; if (g && !far(g) && vis(g)) { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); this.stats.tris += g.n / 3; this.stats.draws++; } }
     }
-    gl.useProgram(this.p.sky.p); this.p.sky.set(com); gl.bindVertexArray(this.sky.vao); gl.drawElements(gl.TRIANGLES, this.sky.n, gl.UNSIGNED_SHORT, 0);
+    gl.useProgram(this.p['sky' + k2].p); this.p['sky' + k2].set(com); gl.bindVertexArray(this.sky.vao); gl.drawElements(gl.TRIANGLES, this.sky.n, gl.UNSIGNED_SHORT, 0);
     // Additive polygons: beams, halos, stars. The PS1's "B + F" blend.
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); const pr = this.p.op; gl.useProgram(pr.p); pr.set({ ...com, uFog: [0, 0, 0], uFogS: [0, 0, 0] });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); const pr = this.p['op' + k2]; gl.useProgram(pr.p); pr.set({ ...com, uFog: [0, 0, 0], uFogS: [0, 0, 0] });
     for (const d of scene.dyn) if (d.g.add) put(d.g.add, pr, { ...d, glow: d.glow ?? 1 }, true);
     pr.set({ uM: this.id, uExp: 1, uSnap: o.snap, uAffine: o.affine, uTint: [1, 1, 1], uAlpha: 1, uScroll: 0, uGlow: e.halo, uMask: 0 }); for (const c of scene.chunks) if (c.add && !far(c.add) && vis(c.add)) { gl.bindVertexArray(c.add.vao); gl.drawElements(gl.TRIANGLES, c.add.n, c.add.type, 0); this.stats.draws++; }
-    gl.disable(gl.BLEND); gl.depthMask(true);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.generateMipmap(gl.TEXTURE_2D); return T;
   }
   // A flat panel hung in the world, drawn over the picture at full sharpness.
   overlay(tex, res, mvp) {
