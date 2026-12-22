@@ -25,6 +25,7 @@ export class Sound {
   hit(sec, vol, fn, to) { if (!this.cx) return; const s = this.cx.createBufferSource(), g = this.cx.createGain(); s.buffer = this.buf(sec, fn); g.gain.value = vol; s.connect(g).connect(to || this.pan); s.start(); }
   clunk() { this.hit(.14, .9, (t, R) => (R() * 2 - 1) * Math.exp(-t * 130) + Math.sin(TAU * 170 * t) * Math.exp(-t * 45) * .7 + (t > .045 ? (R() * 2 - 1) * Math.exp(-(t - .045) * 190) * .6 : 0)); }
   press() { this.hit(.06, .35, (t, R) => (R() * 2 - 1) * Math.exp(-t * 260), this.out); }
+  chime() { const f = [523, 659, 784, 880][Math.random() * 4 | 0]; this.hit(1.4, .22, t => (Math.sin(TAU * f * t) + Math.sin(TAU * f * 2.76 * t) * .35 * Math.exp(-t * 9) + Math.sin(TAU * f * 1.006 * t) * .5) * Math.exp(-t * 4) * .5, this.out); } // a music box, one tooth of it
   thump() { this.hit(1.1, .8, (t, R) => Math.sin(TAU * (62 - 14 * t) * t) * Math.exp(-t * 5) * .8 + Math.sin(TAU * 2900 * t * (1 + t * .4)) * Math.exp(-t * 7) * .07 + (R() * 2 - 1) * Math.exp(-t * 26) * .4); }
   hush() { this.off = true; const cx = this.cx; if (!cx) return; this.out.gain.setTargetAtTime(0, cx.currentTime, .08); setTimeout(() => { if (this.off) cx.suspend(); }, 400); }
   wake() { this.off = false; const cx = this.cx; if (!cx) return; cx.resume(); this.out.gain.setTargetAtTime(1, cx.currentTime, .3); }
