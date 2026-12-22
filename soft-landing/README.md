@@ -13,13 +13,16 @@ A bounty goes like this. Clues come over the radio while you fly. Look at cars a
 | Scan | Look at a car, hold left trigger | Point, hold right button | LT |
 | Hush | Right trigger, nose on the ring | Left button | RT |
 | Hail, throw the line | A | E | A |
+| Use what you bought (hold, for the lullaby) | X | Q | X |
 | Outside view | B | V | Y |
-| Comfort: gentle, middle, bolted down | X | B | - |
+| Comfort: gentle, middle, bolted down | In the menu | B | - |
 | Menu (also: thumbsticks instead of stick and throttle) | Y | Esc | Start |
 | Sit here from now on | Press a thumbstick | - | - |
 
+Pay goes in the bank, and the counter (from the title or the pay slip) sells other ways to catch somebody: a pillow to throw under them, a ship made of light that they run from, a slow bubble, a lullaby. You carry one at a time. There are ship parts and paint too.
+
 GENTLE keeps the horizon level and closes the edges of the view in hard turns. BOLTED DOWN leans you with the ship.
 
-`js/ship.js` is the ship: jets that hold it still and wings that take over between 70 and 170 km/h, built on the aircraft in `js/flight.js`. `js/city.js` is the plan of the city, what is solid, and the roads. `js/cases.js` makes bounties and traffic from a number, so they never run out, and no other car ever fits all three clues. `js/game.js` runs the job and `js/view.js`, `js/hud.js` and `js/tex.js` draw it. `js/input.js` is every way of holding on, `js/sound.js` everything you hear except the music, which is written as notes in `music/compose.js` and baked by `music/bake.mjs`. Money, bounties and settings are kept in localStorage under `softlanding`.
+`js/ship.js` is the ship: jets that hold it still and wings that take over between 70 and 170 km/h, built on the aircraft in `js/flight.js`. `js/city.js` is the plan of the city, what is solid, and the roads. `js/cases.js` makes bounties and traffic from a number, so they never run out, and no other car ever fits all three clues. `js/gear.js` is everything money buys. `js/game.js` runs the job and `js/view.js`, `js/hud.js` and `js/tex.js` draw it. `js/input.js` is every way of holding on, `js/sound.js` everything you hear except the music, which is written as notes in `music/compose.js` and baked by `music/bake.mjs`. Money, bounties and settings are kept in localStorage under `softlanding`.
 
-Tests: `node test/fly.mjs` checks the ship. `node test/bounty.mjs [how many] [first rank]` has a test pilot play whole bounties. `node test/vr.mjs <iwer.min.js> [folder]` works every control in Meta's WebXR emulator. `node test/look.mjs <folder>` takes stills, `node test/film.mjs` films the menu's channel. Run `node test/version.mjs` here before every release, so browsers fetch the new files.
+Tests: `node test/fly.mjs` checks the ship. `node test/bounty.mjs [how many] [first rank]` has a test pilot play whole bounties. `node test/gear.mjs` buys each piece of gear and makes a catch with it. `node test/vr.mjs <iwer.min.js> [folder]` works every control in Meta's WebXR emulator. `node test/look.mjs <folder>` takes stills, `node test/film.mjs` films the menu's channel. Run `node test/version.mjs` here before every release, so browsers fetch the new files.
