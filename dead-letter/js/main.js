@@ -5,7 +5,8 @@ import { paintAll } from './tex.js';
 import './tex-above.js';
 import './tex-late.js';
 import './tex-under.js';
-import { paintSky, paintEvening, paintRainy, paintUnder } from './sky.js';
+import './tex-dawn.js';
+import { paintSky, paintEvening, paintRainy, paintUnder, paintAlmost } from './sky.js';
 import { Game, K } from './game.js';
 import { GRIP } from './hands.js';
 import { Input } from './input.js';
@@ -15,7 +16,7 @@ const TILT = quat.axis(1, 0, 0, -.35), FOV = 52;
 
 export async function boot(host) {
   const R = new Renderer(host.canvas), gl = R.gl, snd = new Sound(), G = new Game(R, snd), input = new Input(host.canvas), q = new URLSearchParams(location.search), hold = q.has('hold'); let S = null, ref = null, base = null, last = 0, loop = 0, alive = true, rate = 0, low = 0, slow = 0, calm = 0;
-  const pause = () => new Promise(r => setTimeout(r, 15)); host.say('MIXING PAINT'); await pause(); const tex = paintAll(); R.clean(); host.say('PAINTING THE SKY'); await pause(); R.textures(tex, [paintSky(), paintEvening(), paintRainy(), paintUnder()]); host.say('MAKING THE BED'); await pause(); G.leave = host.home ? () => { stop(); host.home(); } : null; G.build(); if (q.has('street')) G.best = G.best.map((b, i) => i < Math.max(1, +q.get('world')) ? G.worlds[i].places.length - 1 : b);
+  const pause = () => new Promise(r => setTimeout(r, 15)); host.say('MIXING PAINT'); await pause(); const tex = paintAll(); R.clean(); host.say('PAINTING THE SKY'); await pause(); R.textures(tex, [paintSky(), paintEvening(), paintRainy(), paintUnder(), paintAlmost()]); host.say('MAKING THE BED'); await pause(); G.leave = host.home ? () => { stop(); host.home(); } : null; G.build(); if (q.has('street')) G.best = G.best.map((b, i) => i < Math.max(1, +q.get('world')) ? G.lastOf(i) : b);
   // The trigger that picked this channel may still be held down, so nothing counts for a moment.
   const read = (dt, src) => { const o = input.read(dt, src); if (performance.now() < calm) { o.jump = o.ok = o.pause = o.menuX = o.menuY = o.click = 0; for (const h of o.hands) if (h) h.edge = false; } return o; };
   const dens = () => [1, 1.5, 2][G.opt.pix], step = t => { const d = last ? (t - last) / 1000 : 1 / 72; last = t; return clamp(d, .001, .05); };
@@ -70,12 +71,12 @@ export async function boot(host) {
     if (S) return S.end(); if (opening) return; opening = true; let s = null; try { if (!navigator.xr) throw Error(await check()); const asked = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }); snd.start(); host.tell?.('Starting VR. If the headset asks for permission, choose Allow.'); s = await asked; host.session = s; await join(s); host.tell?.(''); }
     catch (e) { console.error(e); if (s) await s.end().catch(() => {}); host.tell?.(navigator.xr ? why(e, !!s) : e.message); } finally { opening = false; }
   }
-  const wake = () => { snd.start(); snd.play(G.end >= (G.wi > 1 ? 2 : 3) ? ['letter', 'hush', 'home', 'kept'][G.wi] : G.W.song); }, hide = () => { last = 0; if (!S) snd.hush(document.hidden); };
+  const wake = () => { snd.start(); snd.play(G.end >= (G.wi > 1 ? 2 : 3) ? ['letter', 'hush', 'home', 'kept', 'goodnight'][G.wi] : G.W.song); }, hide = () => { last = 0; if (!S) snd.hush(document.hidden); };
   function listen(on) { const f = on ? 'addEventListener' : 'removeEventListener'; window[f]('pointerdown', wake); window[f]('keydown', wake); document[f]('visibilitychange', hide); }
   function stop() { alive = false; cancelAnimationFrame(loop); listen(false); input.clear(); input.enabled = false; if (S) { S.removeEventListener('visibilitychange', seen); S.removeEventListener('end', ended); S = null; } snd.stop(); host.root.replaceChildren?.(); }
   async function run() { await host.take?.(); alive = true; R.clean(); input.clear(); input.enabled = true; calm = performance.now() + 400; last = 0; cam = null; listen(true); host.dress?.({ G, enter, input }); if (host.session) await join(host.session); else if (!hold) loop = requestAnimationFrame(flat); if (host.session || host.home) wake(); }
   input.enabled = false; await run();
-  const api = window.DL = { G, R, enter, input, flatTick, flatDraw, view: d => { view = flatView(d); }, resume: async () => { G.toMain(); await run(); } }; if (q.has('street')) G.play(clamp(+q.get('street') || 0, 0, 6), clamp((+q.get('world') || 1) - 1, 0, 3)); return api;
+  const api = window.DL = { G, R, enter, input, flatTick, flatDraw, view: d => { view = flatView(d); }, resume: async () => { G.toMain(); await run(); } }; if (q.has('street')) G.play(clamp(+q.get('street') || 0, 0, 6), clamp((+q.get('world') || 1) - 1, 0, 4)); return api;
 }
 
 // The few real buttons a flat page needs.

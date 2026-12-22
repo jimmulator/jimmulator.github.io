@@ -4,6 +4,7 @@ import { STREETS, Hill } from './town.js';
 import { Meadow, MEADOWS, Above, goodnight } from './above.js';
 import { House, HOUSE, Weather, comeHome } from './late.js';
 import { Under, CORNERS, Below, kept } from './under.js';
+import { Paper, FOLDS, Eyelid, morning, LETTER5 } from './dawn.js';
 import { handMeshes } from './hands.js';
 const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const env = (fog, skyA, skyB, amb, gnd, sunC, far = 230, near = 24) => ({ fog: hex(fog), fogS: hex(fog).map((v, i) => Math.min(1, v * 1.15 + [.1, .06, .08][i])), skyA: hex(skyA).map(v => v * 1.25), skyB: hex(skyB).map(v => v * 1.25), amb, gnd, sunC, fogR: [near, far] });
@@ -20,4 +21,7 @@ export const WORLDS = [
   { name: 'SOMETHING IS WRONG', no: 'FOUR', unit: 'CORNER', post: 'PAGES FOUND', Stage: Under, places: CORNERS, song: 'wrong', far: () => new Below(), nod: [80.2, 89.6], end: kept, sky: 3,
     // Further under, and the strip of light along the floor gets thinner.
     air: ['543080', '403088', '304c84', '603078', '6c4078', '285c78', '582c60', '382868', '4c4484', '483480', '3c2060', '402454'].map((f, i) => env(f, ['f0d0ff', 'd0d0ff', 'c0f0ff', 'ffd0e8', 'ffe0e0', 'c0ffe8', 'ffc8e0', 'c8c0ff', 'd8e0ff', 'e8d0ff', 'd8b8f0', 'e0c8f0'][i], 'd0b8ff', [.52, .46, .74], [.34, .28, .5], [.2, .32, .34], 300, 24)) },
+  { name: 'ALMOST MORNING', no: 'FIVE', unit: 'FOLD', post: 'NIGHTS FOUND', Stage: Paper, places: FOLDS, song: 'almost', far: () => new Eyelid(), nod: [80.2, 89.4], end: morning, sky: 4, letter: LETTER5,
+    // The dark goes out of it, a little in every place. The thirteenth is the morning itself.
+    air: ['8c70b0', '9474b4', '9c78b4', 'a880b4', 'b488b4', 'bc8cb0', 'c894b0', 'd09cac', 'dca4a8', 'e4b0a8', 'ecbca8', 'f4c8a8', 'fff4e0'].map((f, i) => { const k = i / 11; return i > 11 ? env(f, 'ffffff', 'fff4e0', [.86, .84, .86], [.62, .54, .5], [.5, .44, .34], 400, 60) : env(f, 'fff0f8', 'ffe8e8', [.6 + k * .2, .54 + k * .2, .74 + k * .04], [.42 + k * .14, .34 + k * .14, .5], [.34 + k * .3, .26 + k * .28, .2 + k * .1], 300, 26); }) },
 ];

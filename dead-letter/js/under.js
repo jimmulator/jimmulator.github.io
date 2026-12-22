@@ -134,7 +134,7 @@ export const kept = {
       return; }
     const t = e - G.know, T = x => was - G.know < x && t >= x; if (T(10.5)) G.say('THERE IS SOMETHING IN THE POCKET.', 'f_wide'); if (t > 10.5 && t < 16) { const d = [s.foot[0] - p.p[0], 0, s.foot[2] - p.p[2]], l = Math.hypot(...d); p.speed = l > .1 ? 2 : 0; if (l > .1) { for (const i of [0, 2]) p.p[i] += d[i] / l * Math.min(l, 2 * dt); p.walk += dt * 6; } face(s.spot); } else if (t >= 16) p.speed = 0;
     if (t > 14 && t < 60) { const k = smooth(14, 17, t); s.draw.p = s.draw.p.map((v, i) => v + ([p.p[0] + 2, 1.7, p.p[2] + .5][i] - v) * Math.min(1, dt * 1.4) * k); s.draw.k = Array(3).fill(1 + .5 * k); s.draw.q = quat.axis(0, 0, 1, .14 - .2 * k); } if (T(17)) { G.say('IT IS ME.', 'f_wide'); G.say('YOU DREW THIS. YOU WERE SEVEN.', 'f_up', true); G.say('YOU KEPT IT.', 'f_glad', true); } if (T(27.5)) { G.say('SO I WAS NOT LOST. I WAS ONLY IN A POCKET.', 'f_glad', true); } if (t > 21) p.turn(Math.atan2(G.head[0] - p.p[0], G.head[2] - p.p[2]), dt * 3); if (T(33)) { G.say('I AM A LITTLE BIT TIRED. CAN WE SIT HERE A MINUTE?', 'f_up', true); G.won(3); } if (T(39)) G.say('IT IS GETTING LIGHT. LOOK.', 'f_up', true); if (t > 36) G.rest = true;
-    if (t > 43) { G.end = 6; G.menu('ONLY A COAT', () => [['MAIN MENU', () => G.toMain()], ['BACK UNDER THE BED', () => G.play(0)], ...(G.leave ? [['CHANGE CHANNEL', () => G.leave()]] : [])], ['END OF WORLD FOUR', G.tallyUp()]); G.state = 'menu'; }
+    if (t > 43) { G.end = 6; G.menu('ONLY A COAT', () => [['ON TO WORLD FIVE', () => G.play(Math.max(0, G.best[4]), 4)], ['MAIN MENU', () => G.toMain()], ['BACK UNDER THE BED', () => G.play(0)], ...(G.leave ? [['CHANGE CHANNEL', () => G.leave()]] : [])], ['END OF WORLD FOUR', G.tallyUp()]); G.state = 'menu'; }
   },
 };
 
