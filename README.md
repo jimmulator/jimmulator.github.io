@@ -38,4 +38,4 @@ No build step, no libraries. `js/room.js` the room, `js/tex.js` every texture pa
 
 ## Tests
 
-With ps1-vr-racer checked out beside this folder: `node test/tour.mjs` goes into the racer and back on a flat screen, `node test/vr.mjs <iwer.min.js>` does it in Meta's WebXR emulator and expects one unbroken session, `node test/both.mjs` plays both games in one sitting, `node test/hub.mjs` checks what they leave in the room against an empty save, a half-played one and a finished one, and `node test/look.mjs` takes stills. Run `node test/version.mjs` before every release, so browsers fetch the new files.
+With ps1-vr-racer checked out beside this folder: `node test/tour.mjs` goes into the racer and back on a flat screen, `node test/vr.mjs <iwer.min.js>` does it in Meta's WebXR emulator and expects one unbroken session, `node test/both.mjs` plays every game in one sitting, `node test/hub.mjs` checks what they leave in the room against an empty save, a half-played one and a finished one, and `node test/look.mjs` takes stills. Run `node test/version.mjs` before every release, so browsers fetch the new files.

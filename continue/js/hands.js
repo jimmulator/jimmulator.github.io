@@ -1,0 +1,9 @@
+// Your hands: the white pointing glove out of an old menu, which is all the heroes have ever seen of you.
+import { Part } from './figures.js';
+function glove(s, curl, thumb) { // points along -z, palm down; s = +1 for the right hand; curl per finger, first finger first
+  const P = new Part(), m = P.op, white = [1.15, 1.15, 1.2]; m.set({ tex: 'glove', col: white }); m.tube([[0, 0, .055, .026], [0, 0, .04, .038], [0, .004, -.01, .047], [0, .004, -.045, .044], [0, 0, -.058, .03]], 8, { rep: .15, flat: .5 });
+  for (let i = 0; i < 4; i++) { const x = s * (-.033 + i * .022), L = [.034, .036, .034, .027][i], r = i === 3 ? .0105 : .0125, pts = [[x, .004, -.04, r]]; let a = 0, y = .004, z = -.055; for (let k = 0; k < 3; k++) { pts.push([x, y, z, r]); a += curl[i] * (k ? 1.05 : .85); y -= Math.sin(a) * L; z -= Math.cos(a) * L; } pts.push([x, y, z, r * .85], [x, y - Math.sin(a) * .006, z - Math.cos(a) * .006, .002]); m.tube(pts, 6, { rep: .1 }); }
+  const t = thumb; m.tube([[-s * .028, -.004, .025, .014], [-s * .05, -.008, 0, .015], [-s * (.062 - (1 - t) * .02), -.012 - (1 - t) * .018, -.028, .0135], [-s * (.068 - (1 - t) * .045), -.014 - (1 - t) * .026, -.052, .011], [-s * (.068 - (1 - t) * .045), -.014 - (1 - t) * .026, -.058, .002]], 6, { rep: .1 });
+  for (let i = 0; i < 3; i++) { m.set({ tex: 'cuff', col: [1, 1, 1] }); m.box(s * (-.022 + i * .022), .021, .0, .005, .004, .045, { rep: .1 }); } m.set({ tex: 'cuff', col: [1.1, 1.1, 1.15] }); m.tube([[0, 0, .05, .03], [0, 0, .052, .043], [0, 0, .075, .046], [0, 0, .13, .052], [0, 0, .135, .03]], 8, { rep: .16, flat: .75 }); return P;
+}
+export const buildHands = R => [-1, 1].map(s => Object.fromEntries(Object.entries({ open: glove(s, [.12, .1, .12, .16], 1), point: glove(s, [.03, 1.2, 1.25, 1.3], .3), fist: glove(s, [1.05, 1.15, 1.2, 1.25], .2) }).map(([k, p]) => [k, { op: R.upload(p.op) }])));

@@ -1,0 +1,15 @@
+// Is the fight fair? Plays it many times: someone who never touches anything, and people who try a few things and keep the best.
+// usage: node test/bots.mjs
+import { Fight, ORDERS, TOUCHES } from '../js/fight.js'; import { rng } from '../js/math.js';
+const score = F => { const e = F.next.end; let s = 0; for (const b of F.bodies) { const d = b.hp - e[b.id].hp; if (b.side === 'hero') s -= d * 1.0 + (b.hp > 0 && e[b.id].hp <= 0 ? 3 : 0); if (b.side === 'foe') s += d * 1.2 + (b.hp > 0 && e[b.id].hp <= 0 ? 2 : 0); } return s; };
+function play(tries, seed, touches = TOUCHES) {
+  const F = new Fight(), R = rng(seed); let r = null, log = [];
+  while (!r && F.n < 30) {
+    let best = null; const save = { ...F.orders };
+    for (let k = 0; k <= tries; k++) { F.undo(); for (const id in ORDERS) F.order(id, k ? ORDERS[id][R() * 2 | 0].id : save[id]); if (k) { const T = F.things(); for (let i = 0; i < touches; i++) { const t = T[R() * T.length | 0], a = R() * 6.28, d = R() * .8; F.put(t, t.base.x + Math.cos(a) * d, t.base.z + Math.sin(a) * d, t.base.yaw + (R() * 2 - 1) * 1.57); } } const s = score(F); if (!best || s > best.s) best = { s, o: { ...F.orders }, m: F.things().map(t => [t.id, t.x, t.z, t.yaw]) }; }
+    F.undo(); for (const id in best.o) F.order(id, best.o[id]); for (const [id, x, z, y] of best.m) F.put(F.get(id), x, z, y); log.push(best.s.toFixed(1)); r = F.finish(); if (!r) F.setUp();
+  }
+  return { r, n: F.n, left: F.bodies.filter(b => b.side === 'hero').map(b => b.hp).join(''), log: log.join(' ') };
+}
+const show = (name, tries, touches) => { const g = Array.from({ length: tries ? 12 : 1 }, (_, i) => play(tries, i + 1, touches)), w = g.filter(x => x.r === 'win'); console.log(name.padEnd(28), `won ${w.length}/${g.length}`, `rounds ${(g.reduce((a, x) => a + x.n, 0) / g.length).toFixed(1)}`, 'hearts left', (g.reduce((a, x) => a + [...x.left].reduce((p, c) => p + +c, 0), 0) / g.length).toFixed(1), tries ? '' : g[0].log); };
+show('touches nothing', 0); show('changes orders only', 8, 0); show('a few guesses (3)', 3); show('tries 10 things', 10); show('tries 60 things', 60); 
