@@ -85,6 +85,29 @@ const MAKE = {
   pencil: () => { let y = 0, p = 0; return sample(3, (t, R) => { const x = R() * 2 - 1, h = x - p; p = x; y += (x - y) * .012; const s = Math.abs(Math.sin(Math.PI * 7 * t)) ** .7; return s * (Math.sin(TAU * C4 * t) * y * 9 + Math.sin(TAU * 2 * C4 * t) * y * 4 + h * .09); }); },
   viola: () => held(Array.from({ length: 13 }, (_, i) => [i + 1, [1, .8, .7, .5, .55, .3, .2, .22, .14, .1, .08, .06, .05][i]]), .13, .03),
   horn: () => held([[1, 1], [2, .55], [3, .3], [4, .14], [5, .06]], .03, .02),
+  // The campfire: a very small guitar, something enormous a long way off, sparks, the lights in the sky, a disc turning,
+  // and a person whistling through their teeth.
+  uke: () => { const d = string(1.1, .988, .4); return d.map((v, i) => v * (1 + .3 * Math.exp(-i / SR * 30))); },
+  yonder: () => held([[1, 1], [2, .5], [3, .12], [4, .2], [5, .04]], .035, .05),
+  ember: () => { let p = 0; return sample(.05, (t, R) => { const x = R() * 2 - 1, v = x - p * .7; p = x; return v * (Math.exp(-t * 260) + .4 * Math.exp(-Math.abs(t - .021) * 700)); }); },
+  aurora: () => crowd((f, h) => (.4 / h + peak(f, 1900, 380) + .7 * peak(f, 3300, 500)) / (1 + (f / 4000) ** 4), .0042, 1009),
+  disc: () => sample(2.5, t => { let v = 0; for (const [f, g] of [[2093, .5], [3136, .35], [4186, .25], [5274, .15]]) v += g * Math.sin(TAU * f * t + .6 * Math.sin(TAU * 3 * t)); return v * Math.sin(Math.PI * t / 2.5) ** 2; }),
+  lips: () => { let y = 0; const f = Math.round(C4 * 3) / 3; return sample(3, (t, R) => { y += ((R() * 2 - 1) - y) * .5; return Math.sin(TAU * f * t + .14 * Math.sin(TAU * 17 / 3 * t)) * (.9 + y * .5) + y * .16; }); },
+  // 1999, in the menu: two square waves, a triangle, hiss for drums, a cowbell, and one orchestra, pressed flat.
+  square: () => held(Array.from({ length: 11 }, (_, i) => [2 * i + 1, 1 / (2 * i + 1)]), 0),
+  pulse: () => held(Array.from({ length: 20 }, (_, i) => [i + 1, Math.sin(Math.PI * (i + 1) * .25) / (i + 1)]), .02),
+  tri: () => held([[1, 1], [3, -1 / 9], [5, 1 / 25], [7, -1 / 49]], 0),
+  hiss: () => sample(.1, (t, R) => (R() < .5 ? -1 : 1) * Math.exp(-t * 38)),
+  thud: () => sample(.12, t => Math.sin(TAU * (70 * t + 2.4 * (1 - Math.exp(-t * 60)))) > 0 ? Math.exp(-t * 26) : -Math.exp(-t * 26)),
+  cow: () => sample(.16, t => ((560 * t % 1 < .5 ? 1 : -1) + (845 * t % 1 < .5 ? 1 : -1)) * Math.exp(-t * 24)),
+  tutti: () => { const a = crowd((f, h) => 1 / h ** .7, .004, 1013); return sample(.4, (t, R, i) => (a[i] + (R() - .5) * 2 * Math.exp(-t * 60)) * Math.exp(-t * 7)); },
+  // The swarm: three trumpets, a jelly, a band that claps, and fireworks, going up and going off.
+  trumpets: () => crowd((f, h) => (h === 1 ? .7 : 1) / h ** .55 / (1 + (f / 3300) ** 3), .0012, 1019),
+  jelly: () => sample(.34, t => { const p = TAU * (C4 * t + 7 * Math.sin(TAU * 7 * t) * Math.exp(-t * 9) * .35); return (Math.sin(p) + .4 * Math.sin(2 * p) + .15 * Math.sin(3 * p)) * Math.exp(-t * 9) * Math.min(1, t * 200); }),
+  kickoff: () => sample(.22, t => Math.tanh(1.8 * (Math.sin(TAU * (54 * t + 2.2 * (1 - Math.exp(-t * 48)))) * Math.exp(-t * 14) + .3 * Math.exp(-t * 500)))),
+  claps: () => { let p = 0; return sample(.2, (t, R) => { const x = R() * 2 - 1, v = x - p * .5; p = x; let e = Math.exp(-t * 26) * .8; for (const u of [0, .011, .023]) if (t >= u) e += Math.exp(-(t - u) * 260); return v * e; }); },
+  rocket: () => sample(.5, (t, R) => (Math.sin(TAU * (900 * t + 1500 * t * t)) * .7 + (R() - .5) * .5) * Math.min(1, t * 9) * Math.min(1, (.5 - t) * 30)),
+  burst: () => { let y = 0; return sample(1.4, (t, R) => { const x = R() * 2 - 1; y += (x - y) * .35; const s = R() < .012 * Math.exp(-t * 1.5) ? 3 * (R() - .5) : 0; return y * 1.6 * Math.exp(-t * 7) + s * Math.min(1, t * 8) * Math.exp(-t * 2) + Math.sin(TAU * (60 * t + 1.4 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * 9); }); },
   // The inn: a music box on the shelf over the fire, and something low and wooden that breathes.
   shelf: () => { const d = struck(5, [[1, .8, 1], [2.004, .1, 2.2], [4.02, .14, 5], [7.9, .05, 16]]), R = rng(27); for (let i = 0; i < 70; i++) d[i] += (R() - .5) * .16 * (1 - i / 70); return d; },
   oak: () => held([[1, 1], [2, .35], [3, .28], [4, .06], [5, .07]], .012, .03),
@@ -431,4 +454,94 @@ const draft = () => {
   return record({ bpm: 140, bars: 16, seed: 23, echo: .5, feed: .08, room: .17, loud: .13, kit: ['squeeze', 'tinny', 'mando', 'tub', 'spoons', 'washboard', 'planks', 'bottle', 'pencil', 'viola', 'horn', 'clack'] }, write);
 };
 
-export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true }, row: { make: harbor(false), loop: true }, 'row-whole': { make: harbor(true), loop: true }, draft: { make: draft, loop: true } };
+// ---- The campfire. "camp": 24 bars of four at 64, which is 90 seconds, in E. A small guitar by the fire plays a phrase, and something
+// beyond the edge of the map plays it back a beat late, getting one more note wrong each time.
+// Bars 0 the fire, 8 the washing-up (the hornpipe from Penny Row, whistled by somebody who only half remembers it), 16 the fire again.
+const nE = [40, [59, 64, 68]], nA = [45, [57, 61, 64]], nCs = [49, [56, 61, 64]], nFs = [42, [57, 61, 66]], nB = [47, [57, 63, 66]], nEA = [40, [57, 61, 64]], nEb = [40, [59, 64, 66]];
+const FIRESIDE = [nE, nE, nEA, nE, nCs, nA, nFs, nB], EMBERS = [[0, 71, 1], [1, 76, 1.5], [2.5, 75, .5], [3, 73, 1], [4, 71, 3], [8, 73, 1], [9, 76, 1], [10, 78, 1], [11, 76, 1], [12, 71, 3], [16, 73, 1], [17, 76, 1.5], [18.5, 75, .5], [19, 73, 1], [20, 69, 3], [24, 66, 1], [25, 69, 1], [26, 73, 1], [27, 71, 1], [28, 66, 3]];
+const camp = () => {
+  const { at, write } = score(24, 4), R = rng(1909), up = ([root, hand], k) => [root + k, hand.map(n => n + k)], WASHING = PIER.map(c => up(c, 4));
+  const roll = (q, [root, hand], g = 1, half = 0) => { at(q, (d, t) => d.hit('uke', t, .2 * g, { n: root < 47 ? root + 12 : root, d: 1.8, re: .6, lp: 1500, pan: -.1, rv: .15 })); [[.5, 0], [1, 1], [1.5, 2], [2.5, 1], [3, 2], [3.5, 0]].forEach(([p, i]) => (!half || p < 2) && at(q + p + .04, (d, t) => d.hit('uke', t + R() * .02, .085 * g * (.8 + .4 * R()), { n: hand[i], d: 1.1, re: .4, pan: -.3 + i * .12, rv: .15 }))); };
+  const pick = (bar, notes, g = 1) => { for (const [q, n, l] of notes) at(bar * 4 + q, (d, t) => d.hit('uke', t + R() * .015, .27 * g, { n, d: Math.max(1, l * d.b), re: .4, pan: .1, rv: .2 })); };
+  const yonder = (bar, notes, wrong, g = 1) => { notes.forEach(([q, n, l], i) => at(bar * 4 + q + 1, (d, t) => { const m = n - 12 + (wrong.includes(i) ? (i % 2 ? 2 : -1) : 0); d.hit('yonder', t, .085 * g, { n: m, to: m - (l > 2 ? .35 : 0), d: l * d.b * 1.15, at: .16, re: .4, loop: 1, lp: 900, pan: .75, rv: 1 }); })); };
+  const sky = (bar, c, g = 1) => at(bar * 4, (d, t) => c[1].forEach((n, i) => { const m = n + 12 + (i === 1 ? -.12 : 0); d.hit('aurora', t, .014 * g, { n: m, to: m + .3 * (i - 1), d: 8.5 * d.b, at: 3 * d.b, re: 4 * d.b, loop: 1, off: R() * 2, pan: i - 1, rv: .9 }); }));
+  FIRESIDE.forEach((c, k) => { roll(k * 4, c); roll((k + 16) * 4, k === 7 ? nEb : c); }); WASHING.forEach((c, k) => roll(32 + k * 2, c, 1.05, 1));
+  pick(0, EMBERS); yonder(0, EMBERS, [7]); pick(16, EMBERS.filter(e => e[0] < 28)); pick(16, [[28, 64, 3.5]]); yonder(16, EMBERS.filter(e => e[0] < 28), [2, 7, 13]);
+  // The whistler. Flat on the way up, sharp on the way down, stops to look at the pan, and goes back for the bit they missed.
+  const tune = [...HORNPIPE.filter(e => e[0] < 11), [11, 79, 1.6], ...HORNPIPE.filter(e => e[0] >= 16 && e[0] < 24).map(([q, n, l]) => [q - .02, n, l]), ...HORNPIPE.filter(e => e[0] >= 20 && e[0] < 22).map(([q, n, l]) => [q + 4.4, n, l]), [27, 71, .9], [28.3, 72, 2.6]];
+  let was = 72; for (const [q, n, l] of tune) { const off = (n > was ? -.28 : .2) + (R() - .5) * .3, late = R() * .09; was = n; at(32 + q + late, (d, t) => { const s = l * d.b * .86; d.hit('lips', t, .045, { n: n + 4 + off - (l >= 1 ? .7 : 0), to: n + 4 + off, d: Math.min(.09, s * .4), at: .03, re: .02, loop: 1, lp: 3200, pan: -.65, rv: .65 }); d.hit('lips', t + Math.min(.075, s * .35), .052, { n: n + 4 + off, d: s, at: .03, re: Math.min(.1, s * .3), loop: 1, lp: 3200, pan: -.65, rv: .65 }); }); }
+  for (const q of [44.3, 45.1, 60.2]) at(q, (d, t) => d.hit('cow', t, .012, { rate: 1.9, pan: -.7, rv: .7 }));
+  yonder(8, [[6, 71, 2], [14, 73, 2], [22, 72, 2], [29, 76, 3]], [], .8);
+  [[0, nE], [6, nFs], [11, nA], [16, nE], [21, nA]].forEach(([b, c]) => sky(b, c)); for (const q of [13, 45, 77]) at(q, (d, t) => d.hit('disc', t, .012, { pan: .3, rv: .9 }));
+  for (let q = 0; q < 96; q += .15 + R() ** 2 * 1.6) { const g = .02 + .05 * R() ** 3, p = -.2 + R() * .3, r = .7 + R(); at(q, (d, t) => d.hit('ember', t, g, { rate: r, pan: p, rv: .06 })); }
+  return record({ bpm: 64, bars: 24, seed: 29, echo: 1, feed: .12, room: .42, loud: .065, kit: ['uke', 'yonder', 'ember', 'aurora', 'disc', 'lips', 'cow'] }, write);
+};
+
+// ---- "old": the random battle, 20 bars at 160, which is 30 seconds, in B flat. It is never quiet, it never rests on B flat, and nobody
+// who wrote it expected you to be here for more than a minute. Bars 0 the tune, 8 the other tune, 16 round again.
+const jBb = [46, [58, 62, 65]], jEb = [39, [58, 63, 67]], jF = [41, [57, 60, 65]], jF7 = [41, [57, 60, 63]], jGm = [43, [58, 62, 67]], jD7 = [38, [57, 60, 66]], jBF = [41, [58, 62, 65]], jC7 = [36, [58, 60, 64]];
+const eighths = (q0, row) => row.map((n, i) => [q0 + i / 2, n, .5]).filter(e => e[1]);
+const JOLLY = [...eighths(0, [77, 77, 82, 77, 79, 77, 74, 0, 75, 75, 79, 75, 77, 75, 72, 0, 74, 75, 77, 79, 81, 79, 77, 0, 79, 77, 75, 74, 72, 0, 77, 0]), ...eighths(16, [77, 77, 82, 77, 79, 77, 74, 0, 75, 75, 79, 75, 77, 75, 72, 0, 81, 82, 84, 81, 82, 79, 77, 0, 84, 0, 81, 0, 84, 0, 86, 0])];
+const JOLLIER = eighths(0, [82, 0, 79, 82, 86, 0, 82, 0, 81, 0, 78, 81, 84, 0, 81, 0, 79, 0, 75, 79, 82, 0, 79, 0, 77, 79, 77, 74, 77, 77, 77, 0, 82, 0, 79, 82, 86, 0, 82, 0, 84, 0, 82, 79, 76, 0, 79, 0, 77, 79, 81, 82, 84, 82, 81, 79, 77, 77, 84, 77, 82, 77, 81, 0]);
+const ROUNDAGAIN = eighths(0, [79, 82, 87, 82, 79, 82, 87, 0, 81, 84, 89, 84, 81, 84, 89, 0, 79, 82, 87, 82, 79, 82, 87, 0, 89, 89, 87, 86, 84, 82, 81, 79]);
+const OLDCHORDS = [jBb, jEb, jF, jF, jBb, jEb, jF, jF7, jGm, jD7, jEb, jBF, jGm, jC7, jF, jF7, jEb, jF, jEb, jF7];
+const cheap = (at, R) => ({
+  tune(q0, notes, g = 1) { for (const [q, n, l] of notes) at(q0 + q, (d, t) => { const o = { d: l * d.b * .8, at: .002, re: .012, loop: 1 }; d.hit('pulse', t, .11 * g, { n: n + .06, pan: -.15, ...o }); d.hit('square', t, .05 * g, { n: n + 12, pan: .25, ...o }); d.hit('square', t + d.b * .5, .022 * g, { n, pan: .7, ...o }); }); },
+  under(q0, notes, g = 1) { for (const [q, n, l] of notes) { const c = OLDCHORDS[Math.floor((q0 + q) / 4) % 20][1], m = [...c, ...c.map(x => x + 12)].filter(x => x < n - 2).pop(); at(q0 + q, (d, t) => d.hit('pulse', t, .05 * g, { n: m, d: l * d.b * .8, at: .002, re: .012, loop: 1, pan: .3 })); } },
+  band(bar, chords, g = 1) { chords.forEach(([root, hand], c) => { for (let i = 0; i < 16; i++) at((bar + c) * 4 + i / 4, (d, t) => { d.hit('square', t, .026 * g, { n: hand[i % 3] + 12, d: d.b * .2, at: .002, re: .01, loop: 1, pan: i % 2 ? .6 : -.6 }); if (i % 2 === 0) d.hit('tri', t, .11 * g, { n: root + 12 * (i % 4 === 2) + (root < 41 ? 12 : 0), d: d.b * .4, at: .002, re: .02, loop: 1 }); if (i % 8 === 0) d.hit('thud', t, .16 * g); if (i % 8 === 4) d.hit('hiss', t, .13 * g, { pan: .1 }); else if (i % 2 === 0) d.hit('hiss', t, .035 * g, { rate: 1.8, d: .03, re: .01, pan: -.2 }); if (i === 6 || i === 14) d.hit('cow', t, .05 * g, { pan: .45 }); }); }); },
+});
+const old = () => {
+  const { at, write } = score(20, 4), R = rng(9114), c = cheap(at, R);
+  c.band(0, OLDCHORDS); c.tune(0, JOLLY); c.under(0, JOLLY); c.tune(32, JOLLIER); c.under(32, JOLLIER); c.tune(64, ROUNDAGAIN); c.under(64, ROUNDAGAIN, .8);
+  for (const q of [0, 16, 32, 64, 68, 72, 76, 79]) at(q, (d, t) => OLDCHORDS[Math.floor(q / 4)][1].forEach((n, i) => d.hit('tutti', t, .06, { n, pan: (i - 1) * .4, rv: .15 })));
+  return record({ bpm: 160, bars: 20, seed: 30, echo: .5, feed: .05, room: .12, loud: .1, kit: ['pulse', 'square', 'tri', 'hiss', 'thud', 'cow', 'tutti'] }, write);
+};
+// "won": once, four and a half seconds. The only time that band is ever allowed to finish.
+const won = () => {
+  const { at, write } = score(3, 4), R = rng(1), c = cheap(at, R), T = [[0, 74, .5], [.5, 77, .5], [1, 82, 1], [2, 79, .5], [2.5, 82, .5], [3, 87, 1], [4, 86, .5], [4.5, 84, .5], [5, 81, .5], [5.5, 84, .5], [6, 82, 4.5]];
+  c.tune(0, T); T.forEach(([q, n, l], i) => at(q, (d, t) => d.hit('pulse', t, .06, { n: [70, 74, 77, 75, 79, 82, 81, 81, 77, 77, 77][i], d: l * d.b * .8, at: .002, re: .012, loop: 1, pan: .3 })));
+  [[0, jBb], [2, jEb], [4, jF], [6, jBb]].forEach(([q, [root, hand]]) => at(q, (d, t) => { hand.forEach((n, i) => d.hit('tutti', t, .08, { n, pan: (i - 1) * .4, rv: .2 })); d.hit('tri', t, .065, { n: root < 41 ? root + 12 : root, d: (q < 6 ? 1.7 : 4) * d.b, at: .002, re: .05, loop: 1 }); d.hit('thud', t, .16); d.hit('hiss', t, .13); }));
+  for (let i = 0; i < 18; i++) at(6 + i / 4, (d, t) => d.hit('square', t, .05 * (1 - i / 20), { n: jBb[1][i % 3] + 12 + 12 * (Math.floor(i / 3) % 2), d: d.b * .22, at: .002, re: .01, loop: 1, pan: i % 2 ? .6 : -.6 })); for (const q of [5, 5.25, 5.5, 5.75]) at(q, (d, t) => d.hit('hiss', t, .08));
+  return record({ bpm: 160, bars: 3, seed: 32, echo: .5, feed: .05, room: .15, loud: .11, once: true, kit: ['pulse', 'square', 'tri', 'hiss', 'thud', 'cow', 'tutti'] }, write);
+};
+
+// "swarm": the same tune let out of its box. Laid out as "fight" is: 8 phrases of 8 beats at 140, landing on beat 6. The first bars are still
+// the menu's; then there are trumpets. Phrases 7 and 8 are the tower, and climb.
+const sBb = [46, [58, 62, 65, 70]], sEb = [39, [58, 63, 67, 70]], sF = [41, [57, 60, 65, 69]], sDm = [38, [57, 62, 65, 69]], sGm = [43, [58, 62, 67, 70]], sCm = [36, [60, 63, 67, 70]], sEbm = [39, [58, 63, 66, 70]], sF2 = [41, [60, 65, 69, 72]];
+const SWARM = [
+  { chords: [sBb, sEb, [41, [57, 60, 65, 69, 72]]], lead: [...eighths(0, [77, 77, 82, 77, 79, 77, 74, 0, 75, 75, 79, 75]), [6, 81, 2]] },
+  { chords: [sF, sDm, [43, [58, 62, 65, 67, 70]]], lead: [...eighths(0, [74, 75, 77, 79, 81, 79, 77, 0, 77, 81]), [5, 86, 1], [6, 82, 2]] },
+  { chords: [sBb, sEb, [44, [60, 63, 67, 68, 72]]], lead: [...eighths(0, [77, 77, 82, 77, 79, 77, 74, 0, 79, 82, 87, 82]), [6, 84, 2]] },
+  { chords: [sGm, sCm, [38, [57, 60, 62, 66, 69]]], lead: [...eighths(0, [82, 0, 79, 82, 86, 0, 82, 0, 84, 87, 84, 0]), [6, 84, 2]] },
+  { chords: [sBb, sGm, [39, [58, 62, 63, 67, 70]]], wide: 1, lead: [[0, 77, 1], [1, 82, 1], [2, 86, 2], [4, 84, 1], [5, 82, 1], [6, 79, 2]] },
+  { chords: [sCm, sF, [46, [58, 62, 65, 70, 74]]], wide: 1, lead: [[0, 75, 1], [1, 79, 1], [2, 84, 2], [4, 82, 1], [5, 81, 1], [6, 82, 2]] },
+  { chords: [sEb, sF2, [49, [56, 61, 65, 68, 73]]], lead: [...eighths(0, [79, 79, 87, 79, 82, 87, 84, 0, 81, 84, 81, 87]), [6, 89, 2]] },
+  { chords: [sEb, sEbm, [41, [57, 60, 63, 65, 69]]], lead: [...eighths(0, [82, 82, 87, 82, 86, 87, 91, 0, 90, 87, 90, 87]), [6, 93, 2]] },
+];
+const swarm = () => {
+  const { at, write } = score(16, 4), R = rng(9115), KIT = { k: ['kickoff', .29, 0], c: ['claps', .22, .1], h: ['hiss', .05, -.3], w: ['cow', .05, .5] };
+  SWARM.forEach(({ chords, lead, wide }, p) => {
+    const T = p * 8, spans = [[0, 4], [4, 2], [6, 2]], add = (q, fn) => at(T + q, fn), stop = (d, q, len) => Math.min(len, 7.9 - q) * d.b, tower = p > 5;
+    const lines = wide ? ['K.....K.K.....K.K.....K.K', '....C.......C.......C...C', 'h.h.h.h.h.h.h.h.h.h.h.h.'] : tower ? ['K...K...K...K...K.K.K.K.K', '....C.......C...C.C.CCCCC', 'hhHhhhHhhhHhhhHhhhHhhhHh', '..W..W..W..W..W..W..W.W.'] : ['K..K..K.K..K..K.K..K..K.K', '....C.......C..c....C.c.C', 'h.Hhh.Hhh.Hhh.Hhh.Hhh.Hh', '......W.......W.......W.'];
+    for (const line of lines) [...line].forEach((ch, i) => { const v = KIT[ch.toLowerCase()]; if (v) add(i / 4, (d, t) => d.hit(v[0], t, v[1] * (ch === ch.toLowerCase() ? .6 : 1) * (.94 + .12 * R()), { pan: v[2], rv: .07, ...(ch.toLowerCase() === 'h' ? { rate: 1.8, d: .035, re: .01 } : {}) })); });
+    // Up it goes, and off.
+    for (const [q, pan, r] of wide ? [[2.8, -.7, 1], [4.8, .7, 1.15]] : [[1, .7, 1.2], [2.8, -.6, 1], [4.8, .3, 1.35]]) add(q, (d, t) => { d.hit('rocket', t, .05, { rate: r, pan, rv: .2 }); d.hit('burst', t + .5 / r, q > 4 ? .06 : .1, { rate: r, d: Math.min(1.3, (7.9 - q) * d.b - .5 / r), pan, rv: .15 }); });
+    add(6, (d, t) => d.hit('burst', t, .24, { d: 1.9 * d.b, re: .2, rv: .1 }));
+    spans.forEach(([q0, len], c) => { const [root, hand] = chords[c], land = c === 2, low = root < 40 ? root + 12 : root;
+      if (land) { add(q0, (d, t) => { const s = stop(d, q0, 2), o = { d: s, re: .14, loop: 1, rv: .12 }; d.hit('tri', t, .13, { n: low, at: .01, ...o }); hand.forEach((n, i) => { const pan = (i / 4 - .5) * 1.4; d.hit('trumpets', t, .055, { n, at: .015, off: R(), pan, ...o }); d.hit('viola', t, .04, { n: n + 12, at: .03, pan: -pan, ...o }); d.hit('tutti', t, .07, { n, pan }); }); }); return; }
+      // The jellies bounce the bass between them.
+      for (let i = 0; i < len * 2; i++) add(q0 + i / 2, (d, t) => { d.hit('jelly', t, i % 2 ? .13 : .18, { n: low + [0, 12, 7, 12][i % 4], d: .3, pan: i % 2 ? .3 : -.3, rv: .06 }); if (i % 2) d.hit('jelly', t + d.b * .25, .08, { n: hand[i % 4] + 24, d: .2, pan: Math.sin(i * 2 + p) * .9, rv: .1 }); });
+      if (wide) add(q0, (d, t) => hand.forEach((n, i) => { const o = { d: len * d.b * .97, at: .05, re: .12, loop: 1, rv: .15 }; d.hit('viola', t, .06, { n: n + 12, pan: (i - 1.5) * .45, ...o }); d.hit('trumpets', t, .03, { n, off: R(), lp: 1800, pan: (1.5 - i) * .4, ...o }); }));
+      else for (const q of [.5, 1.5, 1.75, 2.5, 3.5].filter(q => q < len)) add(q0 + q, (d, t) => hand.forEach((n, i) => d.hit('trumpets', t, .05, { n, d: d.b * .22, at: .008, re: .04, loop: 1, off: R(), pan: (i - 1.5) * .45, rv: .1 })));
+      for (let i = 0; i < len * 4; i++) add(q0 + i / 4, (d, t) => d.hit('square', t, .025, { n: hand[i % 4] + 12 * (1 + (i >> 2 & 1) * tower), d: d.b * .2, at: .002, re: .01, loop: 1, pan: i % 2 ? .7 : -.7 })); });
+    for (const [q, n, len] of lead) add(q, (d, t) => { const s = stop(d, q, len * .92), o = { d: s, re: Math.min(.1, s * .3), loop: 1, rv: .12 }, hi = n > 88 ? -12 : 0;
+      // Three of them, side by side: trumpet, reed, whistle. In the very first bar it is only the menu playing.
+      const menu = p === 0 && q < 4; d.hit('pulse', t, menu ? .2 : .07, { n, at: .002, pan: -.1, ...o });
+      if (menu) { if (q % 1 === 0) d.hit('trumpets', t, .03 + .03 * q, { n, at: .015, off: .3, ...o }); return; }
+      d.hit('trumpets', t, .21, { n: n + hi, at: .015, off: .3, pan: -.35, ...o }); d.hit('lowreed', t, .09, { n: n - 12, at: .015, pan: 0, ...o }); d.hit('tinny', t, wide ? .1 : .07, { n: n + 12 + hi, at: .015, pan: .35, ...o });
+      if (wide || q === 6 || tower) { const c = chords[q < 4 ? 0 : q < 6 ? 1 : 2][1], m = [...c, ...c.map(x => x + 12)].filter(x => x < n - 2).sort((a, b) => a - b).pop(); d.hit('trumpets', t, .1, { n: m, at: .015, off: .8, pan: .2, ...o }); } });
+  });
+  return record({ bpm: 140, bars: 16, seed: 34, echo: .5, feed: .08, room: .17, loud: .14, kit: ['pulse', 'square', 'tri', 'hiss', 'cow', 'tutti', 'trumpets', 'jelly', 'kickoff', 'claps', 'rocket', 'burst', 'viola', 'lowreed', 'tinny'] }, write);
+};
+
+export const PIECES = { fight: { make: fight, loop: true }, town: { make: waltz(false), loop: true }, 'town-whole': { make: waltz(true), loop: true }, inn: { make: inn, loop: true }, hollow: { make: hollow, loop: true }, dive: { make: dive, loop: true }, orchard: { make: orchard, loop: true }, peel: { make: peel, loop: true }, row: { make: harbor(false), loop: true }, 'row-whole': { make: harbor(true), loop: true }, draft: { make: draft, loop: true }, camp: { make: camp, loop: true }, old: { make: old, loop: true }, won: { make: won, loop: false }, swarm: { make: swarm, loop: true } };
