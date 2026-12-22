@@ -9,7 +9,7 @@ export const heading = yaw => [Math.sin(yaw), Math.cos(yaw)];           // yaw 0
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LEFT = -Math.PI / 2, TURNS = Math.PI * 2;
 
-export const TOLL = 2, HUSH = { r: 1.5, at: 1.7, k: .2 }, PULL = 2.6, LAG = .7, SING = 2.2, LEAP = { r: 1.15, d: 2.3, at: .95 }, LANE = .8, DIVE = .5, FAR = 3.6, REACH = 4.5, SWEEP = { a: 2.7, t0: .35, t1: 1.6 }, FAN = [-.3, 0, .3], SNIP = { a: .42, r: 3.4, at: .95 }, WAVE = { w: 1.7, v: 5.6, t0: .45 }, BLOTS = [[1.5, .7], [2.9, 1.0], [4.3, 1.3]], BLOT = .72, HEAVE = { d: 2.5, r: .85, at: .6 }, WALL = [[-.52, 1.0], [0, 1.08], [.52, 1.0]], GHOST = .45; // how far the bell reaches; the slow bubble; the magnet; how late yesterday's cloak is; how far the choir carries; the umbrella; half the width of the fish, and when it lands
+export const TOLL = 2, HUSH = { r: 1.5, at: 1.7, k: .2 }, PULL = 2.6, LAG = .7, SING = 2.2, LEAP = { r: 1.15, d: 2.3, at: .95 }, LANE = .8, DIVE = .5, FAR = 3.6, REACH = 4.5, SWEEP = { a: 2.7, t0: .35, t1: 1.6 }, FAN = [-.3, 0, .3], SNIP = { a: .42, r: 3.4, at: .95 }, WAVE = { w: 1.7, v: 5.6, t0: .45 }, BLOTS = [[1.5, .7], [2.9, 1.0], [4.3, 1.3]], BLOT = .72, HEAVE = { d: 2.5, r: .85, at: .6 }, WALL = [[-.52, 1.0], [0, 1.08], [.52, 1.0]], GHOST = .45, BOOM = { r: 1.35, wait: .22 }, HOP = { lump: 3.4, red: 2.7, t0: .35, t1: 2.1 }, TOPPLE = { w: .5, at: 1.15, reach: hp => .9 + hp * .36 }; // how far the bell reaches; the slow bubble; the magnet; how late yesterday's cloak is; how far the choir carries; the umbrella; half the width of the fish, and when it lands
 const ORDER = {
   slash: ['Slash', 'Steps in and cuts wide. 2 damage.'], guard: ['Guard', 'Bounces back whatever hits her front.'], toll: ['Toll', 'Rings, and shoves everything near her away.'],
   spark: ['Spark', 'A slow bolt, straight ahead. 2 damage.'], mend: ['Mend', 'Heals 2 to friends inside the ring.'], hush: ['Hush', 'A bubble in front of him where all is slow.'],
@@ -67,8 +67,17 @@ export const SETS = {
     // And then what was never finished at all.
     last: { join: { 0: ['draft'], 2: ['paperboy'] }, at: { paperboy: { x: -1.7, z: -2.7 } }, loop: 4, plan: [{ draft: ['odile', 'wave'] }, { draft: ['wick', 'blots'] }, { draft: ['bram', 'wave'], paperboy: ['odile'] }, { draft: ['odile', 'blots'], paperboy: ['wick'] }, { draft: ['wick', 'wave'], paperboy: ['bram'] }, { draft: ['bram', 'blots'], paperboy: ['odile'] }] } },
 };
+// The fire on the map. swarm: whoever is left goes for somebody, a different one each turn. every: who turns up again each turn once they are gone.
+// Lumps are only one hit each. Red ones go off when anything touches them, and set off whatever is near.
+{ const at = (x, z, r = .34) => ({ x, z, r, max: 1 }), foe = { lump1: at(-3.1, -1.5), lump2: at(-3.4, 1.4), lump3: at(-3.3, 0), lump4: at(-4.3, -2.3), lump5: at(-4.4, .7), lump6: at(-4.2, 2.4), lump7: at(-4.7, -1), lump8: at(-3.1, 2.7), red1: at(-3.9, -.7), red2: at(-4.0, 1.9), stack: { x: -2.5, z: .1, r: .5, max: 14 } };
+  SETS.camp = { hero: { odile: { x: 1.7, z: .1, r: .36, max: 5 }, bram: { x: 3.1, z: 1.5, r: .34, max: 5 }, wick: { x: 2.7, z: -1.3, r: .3, max: 4 } }, foe, swarm: true, join: { 0: ['lump1', 'lump2', 'lump3', 'red1'], 1: ['lump4', 'lump5', 'lump8', 'red2'], 2: ['lump1', 'lump2', 'lump6', 'lump7', 'red1'], 3: ['lump3', 'lump4', 'lump5', 'lump8', 'red1', 'red2'] },
+    prop: { log: { x: -.7, z: -2.3, yaw: .5, r: .36 }, pack: { x: -.3, z: 2.4, yaw: .3, r: .4 } }, rock: { x: 0, z: -3.6, r: .5, low: true }, floor: { x: 5.4, z0: -3.2, z1: 3.2 },
+    // All of them, one on top of another.
+    last: { swarm: true, join: { 0: ['stack'], 1: ['red1'] }, at: { red1: { x: -3.7, z: -1.9 }, red2: { x: -3.7, z: 2.1 }, lump1: { x: -4.4, z: .2 } }, every: { 2: ['red1', 'red2'], 3: ['lump1', 'lump2'] } } }; }
+// lump3 is a lump.
+export const kin = id => id.replace(/\d+$/, '');
 const CURL = { paperboy: 1, papergirl: -1 }, TEAM = ['odile', 'bram', 'wick'];
-const BIG = id => id === 'hand' || id === 'fish' || id === 'peel' || id === 'draft';                     // too big to be in anybody's way
+const BIG = id => id === 'hand' || id === 'fish' || id === 'peel' || id === 'draft' || id === 'stack';                     // too big to be in anybody's way
 const SHIFT = [[0, 0], [.2, -.25], [-.1, .3], [.3, .1], [-.2, -.2]];    // nobody comes back to quite the same spot
 
 export class Fight {
@@ -83,14 +92,14 @@ export class Fight {
   }
   get(id) { return this.bodies.find(b => b.id === id) || this.shots.find(s => s.id === id); }
   get act() { return this.last ? this.set.last : this.set; }
-  arrive() { for (const id of this.act.join[this.n] || []) this.join(id); }
+  arrive() { for (const id of this.act.join[this.n] || []) this.join(id); for (const [k, ids] of Object.entries(this.act.every || {})) if (this.n >= k) ids.forEach(id => this.join(id)); }
   // On to the second half. Everyone gets their breath back a little.
   turn() { this.last = true; this.n = 0; this.past = []; this.bodies = this.bodies.filter(b => b.side !== 'foe'); for (const b of this.bodies) if (b.side === 'hero') b.hp = Math.min(b.max, b.hp + 2); this.arrive(); }
-  join(id) { const o = this.set.foe[id]; if (!this.get(id)) this.bodies.push({ id, side: 'foe', hp: o.max, max: o.max, r: o.r, x: o.x, z: o.z, yaw: -LEFT }); }
+  join(id) { const o = this.set.foe[id]; if (this.set.swarm) this.bodies = this.bodies.filter(b => b.id !== id || b.hp > 0); if (!this.get(id)) this.bodies.push({ id, side: 'foe', hp: o.max, max: o.max, r: o.r, x: o.x, z: o.z, yaw: -LEFT }); }
   slot(b, n = this.n) { if (b.side === 'prop') return { x: b.x, z: b.z, yaw: b.yaw }; const m = this.back ? -1 : 1, o = this.set.hero[b.id] || this.act.at?.[b.id] || this.set.foe[b.id] || this.set.ward[b.id], s = SHIFT[(n + (b.side === 'foe' ? 0 : 2)) % SHIFT.length], k = n ? 1 : 0; if (b.side === 'hero' && this.set.form) { const f = this.set.form[(TEAM.indexOf(b.id) + n) % 3]; return { x: f[0], z: f[1], yaw: LEFT }; } if (b.side === 'ward') return { x: (o.x + s[0] * 2 * k) * m, z: o.z + s[1] * k, yaw: n * 1.9 + o.x * 2 + (this.back ? Math.PI : 0) }; return { x: (o.x + s[0] * k) * m, z: o.z + s[1] * k, yaw: b.side === 'foe' ? -LEFT : LEFT }; }
   // Everyone to their places, with this round's attacks already in the air.
   setUp() {
-    const { plan: P, loop } = this.act, plan = P[this.n < P.length ? this.n : P.length - loop + (this.n - P.length) % loop]; this.shots = []; this.touched = new Map(); this.meddled = null; this.back = !!plan.back;
+    const { plan: P, loop } = this.act, plan = this.act.swarm ? Object.fromEntries(this.bodies.filter(b => b.side === 'foe' && b.hp > 0).map((b, i) => [b.id, [TEAM[(i + this.n) % 3], [.34, .4, .3][(i + this.n) % 3]]])) : P[this.n < P.length ? this.n : P.length - loop + (this.n - P.length) % loop]; this.shots = []; this.touched = new Map(); this.meddled = null; this.back = !!plan.back;
     for (const b of this.bodies) { Object.assign(b, this.slot(b)); b.start = { x: b.x, z: b.z, yaw: b.yaw }; b.act = b.side === 'hero' ? this.orders[b.id] : b.side === 'ward' ? 'stroll' : null; }
     if (plan.touch && this.get('hand')?.hp > 0) { const [id, x, z, a] = plan.touch, b = this.get(id); if (b.hp > 0) { b.x += x; b.z += z; b.yaw += a; b.start = { x: b.x, z: b.z, yaw: b.yaw }; this.meddled = id; } }
     for (const [id, how] of Object.entries(plan)) {
@@ -98,7 +107,7 @@ export class Fight {
       const b = this.get(id); if (!b || b.hp <= 0) continue; const to = this.target(want); if (!to) continue;
       const dx = to.x - b.x, dz = to.z - b.z, d = Math.hypot(dx, dz); b.yaw = b.start.yaw = wrap(Math.atan2(dx, dz) + (this.back ? Math.PI : 0)); b.at = to.id;
       if (id === 'saint' || id === 'bishop') b.act = 'ray'; else if (id === 'sister' || id === 'matron') b.act = 'fan'; else if (id === 'gurney') b.act = 'roll'; else if (id === 'peel') { b.act = 'sweep'; b.yaw = b.start.yaw = wrap(Math.atan2(dx, dz) - SWEEP.a * .55 * (this.back ? -1 : 1)); }
-      else if (CURL[id]) { b.act = 'paper'; b.yaw = b.start.yaw = wrap(Math.atan2(dx, dz) - CURL[id] * Math.asin(clamp(d * SHOT.paper.curl / 2 / SHOT.paper.v, -1, 1))); } else if (id === 'draft') b.act = k; else if (id === 'snips') { b.act = 'snip'; b.x += dx * k; b.z += dz * k; }
+      else if (CURL[id]) { b.act = 'paper'; b.yaw = b.start.yaw = wrap(Math.atan2(dx, dz) - CURL[id] * Math.asin(clamp(d * SHOT.paper.curl / 2 / SHOT.paper.v, -1, 1))); } else if (id === 'draft') b.act = k; else if (id === 'stack') b.act = 'topple'; else if (this.set.swarm) { b.act = 'hop'; b.x += dx * k; b.z += dz * k; } else if (id === 'snips') { b.act = 'snip'; b.x += dx * k; b.z += dz * k; }
       else if (id === 'choir') { b.act = 'sing'; b.x += dx * k; b.z += dz * k; }
       else if (id === 'fish') { const q = this.get('saint') ? .25 : -.3; b.act = 'dive'; b.x = to.x; b.z = to.z; b.yaw = Math.atan2(to.x + 4.6, to.z - (to.z > 0 ? -2.6 : 2.6) * (q < 0 ? .7 : 1)); b.start = { x: b.x, z: b.z, yaw: b.yaw }; }
       else if (id === 'hand') { b.act = 'slam'; b.x = to.x; b.z = to.z; b.yaw = Math.PI; b.start = { x: b.x, z: b.z, yaw: b.yaw }; }
@@ -126,8 +135,8 @@ export class Fight {
   // Time ran: take the result, and see who is left.
   finish() {
     if (this.set.again) this.past = this.bodies.filter(b => b.hp > 0 && b.act && b.side !== 'prop').map(b => ({ id: 'e_' + b.id, of: b.id, side: 'echo', team: b.side, x: b.x, z: b.z, yaw: b.yaw, r: b.r, act: b.act, hp: 1, max: 1, lag: GHOST }));
-    const end = this.next.end; for (const b of this.bodies) { const e = end[b.id]; b.x = e.x; b.z = e.z; b.yaw = e.yaw; b.hp = e.hp; } this.shots = []; this.n++;
-    this.arrive(); this.turned = false; const up = s => this.bodies.some(b => b.side === s && b.hp > 0); if (up('hero') && !up('foe') && this.set.last && !this.last) { this.turn(); this.turned = true; } return !up('hero') ? 'lose' : !up('foe') ? 'win' : null;
+    const end = this.next.end; for (const b of this.bodies) { const e = end[b.id]; b.x = e.x; b.z = e.z; b.yaw = e.yaw; b.hp = e.hp; } this.shots = []; this.n++; if (this.last && this.set.swarm && !(this.get('stack')?.hp > 0)) for (const b of this.bodies) if (b.side === 'foe') b.hp = 0;
+    if (!this.last || !this.set.swarm || this.get('stack')?.hp > 0) this.arrive(); this.turned = false; const up = s => this.bodies.some(b => b.side === s && b.hp > 0); if (up('hero') && !up('foe') && this.set.last && !this.last) { this.turn(); this.turned = true; } return !up('hero') ? 'lose' : !up('foe') ? 'win' : null;
   }
 }
 
@@ -148,10 +157,10 @@ export function simulate(F) {
   const mirror = (b, d) => b.id === 'glass' && live(b) && (f => d[0] * f[0] + d[1] * f[1] < -.5)(heading(b.yaw));
   // d is the way the blow is travelling.
   // Close enough to get caught on the brambles.
-  const CLOSE = { snip: 1, bite: 1, dive: 1, slam: 1, crush: 1, sweep: 1 };
+  const CLOSE = { snip: 1, bite: 1, dive: 1, slam: 1, crush: 1, sweep: 1, bump: 1, topple: 1 };
   const hurt = (b, dmg, d, src, kind) => { if (b.side === 'echo' || src === 'e_' + b.id) return 'through'; if (b.side === 'ward') { if (b.woke) return; b.woke = true; say('wake', { who: b.id, x: b.x, z: b.z }); if (live(bram)) { bram.hp--; say('hit', { who: 'bram', dmg: 1, src, kind: 'wake', x: bram.x, z: bram.z, d }); if (bram.hp <= 0) say('fall', { who: 'bram', x: bram.x, z: bram.z }); } return; }
     if (b.id === 'bram' && worn('bram') === 'blossom' && !b.spent) { b.spent = true; say('petals', { who: 'bram', x: b.x, z: b.z }); return 'through'; }
-    const f = heading(b.yaw), back = b.side === 'foe' && b.id !== 'hand' && b.id !== 'peel' && b.id !== 'draft' && src !== 'wash' && d[0] * f[0] + d[1] * f[1] > .35; if (b.side === 'prop') { say('thud', { who: b.id, x: b.x, z: b.z, kind }); return; } if (mirror(b, d)) { say('block', { who: b.id, x: b.x, z: b.z }); return; } const n = Math.min(b.hp, dmg * (back ? 2 : 1)); b.hp -= n; say('hit', { who: b.id, dmg: n, back, src, kind, x: b.x, z: b.z, d }); if (b.hp <= 0) say('fall', { who: b.id, x: b.x, z: b.z }); if (b.id === 'odile' && worn('odile') === 'bramble' && CLOSE[kind]) { const o = B.find(o => o.id === src && o.side === 'foe' && live(o)); if (o) hurt(o, 2, [-d[0], -d[1]], 'wash', 'thorn'); } };
+    const f = heading(b.yaw), back = b.side === 'foe' && b.id !== 'hand' && b.id !== 'peel' && b.id !== 'draft' && !F.set.swarm && src !== 'wash' && d[0] * f[0] + d[1] * f[1] > .35; if (b.side === 'prop') { say('thud', { who: b.id, x: b.x, z: b.z, kind }); return; } if (mirror(b, d)) { say('block', { who: b.id, x: b.x, z: b.z }); return; } const n = Math.min(b.hp, dmg * (back ? 2 : 1)); b.hp -= n; say('hit', { who: b.id, dmg: n, back, src, kind, x: b.x, z: b.z, d }); if (b.hp <= 0) { say('fall', { who: b.id, x: b.x, z: b.z }); if (kin(b.id) === 'red') b.fuse = t + BOOM.wait; } if (b.id === 'odile' && worn('odile') === 'bramble' && CLOSE[kind]) { const o = B.find(o => o.id === src && o.side === 'foe' && live(o)); if (o) hurt(o, 2, [-d[0], -d[1]], 'wash', 'thorn'); } };
   const track = (o, i) => { if (o.ink) return; const a = all[o.id] ||= { from: i, p: [], kind: o.kind, foe: o.side === 'foe', ghost: o.ghost || !!o.team }; a.p.push([o.x, o.y || 0, o.z, o.yaw]); };
   const guards = (b, d, shot) => shot && b.id === 'pane' ? Math.abs((f => d[0] * f[0] + d[1] * f[1])(heading(b.yaw))) > .15 : (b.act === 'guard' && live(b) || shot && b.id === 'bram' && live(b) && worn('bram') === 'robe' || mirror(b, d)) && (f => d[0] * f[0] + d[1] * f[1] < -.2)(heading(b.yaw));
   const blocked = (b, x, z) => B.find(o => o !== b && near(o) && Math.hypot(o.x - x, o.z - z) < (o.r + b.r) * .92 && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - b.x, o.z - b.z));
@@ -167,6 +176,7 @@ export function simulate(F) {
     for (const b of B) {
       const T = t - (b.lag || 0), at = q => Math.abs(T - q) < .5 / HZ;
       if (b.push && t < b.push.end) { const x = b.x + b.push.x * dt, z = b.z + b.push.z * dt; if (!blocked(b, x, z) && !inWell(x, z, b.r)) { b.x = clamp(x, -F.set.floor.x, F.set.floor.x); b.z = clamp(z, F.set.floor.z0, F.set.floor.z1); } }
+      if (b.fuse && t >= b.fuse) { b.fuse = 0; say('boom', { who: b.id, x: b.x, z: b.z }); for (const o of B) { const dx = o.x - b.x, dz = o.z - b.z, l = Math.hypot(dx, dz) || .01, d = [dx / l, dz / l]; if (o === b || !near(o) || l > BOOM.r + o.r * .6) continue; if (o.side === 'prop') continue; if (guards(o, d)) { say('block', { who: o.id, x: o.x, z: o.z }); continue; } hurt(o, o.id === 'stack' ? 3 : 2, d, 'wash', 'boom'); if (!BIG(o.id) && live(o)) o.push = { x: d[0] * 3, z: d[1] * 3, end: t + .2 }; } }
       const f = out(b.yaw); if (!live(b)) { track(b, i); continue; }
       if (b.act === 'slash') { if (T > .2 && T <= .6) { const x = b.x + f[0] * 3.2 * dt, z = b.z + f[1] * 3.2 * dt; if (!blocked(b, x, z) && !inWell(x, z, b.r)) { b.x = x; b.z = z; } }
         if (at(.75)) { say('swing', { who: b.id }); for (const o of B) if (o.side === 'foe' && near(o)) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d < 1.35 + o.r && (dx * f[0] + dz * f[1]) / d > .45) hurt(o, 2, [dx / d, dz / d], b.id, 'slash'); } } }
@@ -184,6 +194,17 @@ export function simulate(F) {
         if (b.y < 1 && t < DIVE + .02 && !b.hit) for (const o of B) { if (o === b || !near(o) || b.done.has(o.id)) continue; const dx = o.x - X, dz = o.z - Z, l = dx * f[0] + dz * f[1], w = Math.abs(dx * f[1] - dz * f[0]); if (w > LANE + o.r * .5 || l < was - .5 || l > b.s + 1.2 + o.r * .5) continue; b.done.add(o.id); if (o.side === 'prop' || guards(o, f)) { say(o.side === 'prop' ? 'crash' : 'block', { who: o.id, x: o.x, z: o.z }); b.hit = true; b.stop = b.s; hurt(b, o.side === 'prop' ? 2 : 1, [-f[0], -f[1]], 'wash', 'crash'); break; } hurt(o, 3, f, b.id, 'dive'); }
         if (at(DIVE)) say('splash', { who: b.id, x: b.x, z: b.z });
       }
+      else if (b.act === 'hop') {
+        // Straight on until it meets somebody. A shield sends it back the way it came, and then it is everybody else's problem.
+        const red = kin(b.id) === 'red', T0 = T - HOP.t0; b.y = 0; if (T0 > 0 && T < HOP.t1 && !b.done && !b.push) { b.y = Math.abs(Math.sin(T0 * 7.5)) * .32; const q = HOP[kin(b.id)] * slow(b.x, b.z) * dt, x = b.x + f[0] * q, z = b.z + f[1] * q, o = B.find(o => o !== b && near(o) && Math.hypot(o.x - x, o.z - z) < (o.r + b.r) * .92 && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - b.x, o.z - b.z));
+          if (o && o.side !== 'prop' && guards(o, f)) { b.yaw = wrap(b.yaw + Math.PI); b.sent = true; say('bounce', { who: o.id, x: b.x, z: b.z, y: .6 }); }
+          else if (o || inWell(x, z, b.r)) { b.done = true; b.y = 0; if (red) { b.hp = 0; b.fuse = t + .02; say('fall', { who: b.id, x: b.x, z: b.z }); } else if (o && (o.side === 'hero' || b.sent)) hurt(o, 1, f, b.id, 'bump'); else if (o) say('thud', { who: o.id, x: o.x, z: o.z, kind: 'bump' }); }
+          else { b.x = clamp(x, -F.set.floor.x, F.set.floor.x); b.z = clamp(z, F.set.floor.z0, F.set.floor.z1); } } }
+      else if (b.act === 'topple' && at(TOPPLE.at)) {
+        // As long as it is tall, and it is as tall as it has hearts. The first solid thing in the way breaks its fall.
+        const L = TOPPLE.reach(b.hp), row = B.filter(o => o !== b && near(o)).map(o => { const dx = o.x - b.x, dz = o.z - b.z; return { o, l: dx * f[0] + dz * f[1], w: Math.abs(dx * f[1] - dz * f[0]) }; }).filter(q => q.l > .3 && q.l < L + q.o.r * .5 && q.w < TOPPLE.w + q.o.r * .6).sort((p, q) => p.l - q.l); let end = L;
+        for (const { o, l } of row) { if (o.side === 'prop' || guards(o, f)) { end = l; say(o.side === 'prop' ? 'crash' : 'block', { who: o.id, x: o.x, z: o.z }); hurt(b, o.side === 'prop' ? 2 : 1, [-f[0], -f[1]], 'wash', 'crash'); break; } hurt(o, 3, f, b.id, 'topple'); }
+        say('topple', { who: b.id, x: b.x, z: b.z, yaw: b.yaw, l: end }); }
       else if (b.act === 'stroll') { if (T > .3 && T < 1.8 && !b.held) { const x = b.x + f[0] * .55 * dt, z = b.z + f[1] * .55 * dt; if (!blocked(b, x, z) && !inWell(x, z, b.r)) { b.x = clamp(x, -F.set.floor.x, F.set.floor.x); b.z = clamp(z, F.set.floor.z0, F.set.floor.z1); } } }
       else if (b.act === 'paper' && at(.4)) fire('paper', b); else if (b.act === 'fold' && at(.35)) toss('plane', b);
       else if (b.act === 'paint' && at(.2)) { const pts = WALL.map(([w, l]) => [b.x + f[0] * l + f[1] * w, b.z + f[1] * l - f[0] * w]); pts.forEach(([x, z], n) => B.push({ id: b.id + 'ink' + n, ink: true, side: 'prop', hp: 1, max: 1, r: .3, x, z, yaw: b.yaw, y: 0 })); say('paint', { who: b.id, x: pts[1][0], z: pts[1][1], yaw: b.yaw, ghost: !!b.team }); }
