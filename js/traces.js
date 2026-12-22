@@ -9,7 +9,8 @@ import { m4, quat, TAU } from './math.js';
 import { Mesh } from './mesh.js';
 import * as racer from './traces/racer.js';
 import * as letter from './traces/letter.js';
-const GAMES = [racer, letter];
+import * as cont from './traces/continue.js';
+const GAMES = [racer, letter, cont];
 
 const KEEP = 'deadairRoom', load = () => { try { return JSON.parse(localStorage[KEEP] || '{}'); } catch { return {}; } };
 export const saved = k => { try { return JSON.parse(localStorage[k] || '{}') || {}; } catch { return {}; } };
