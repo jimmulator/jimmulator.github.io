@@ -1,5 +1,6 @@
 // Renders the pieces in compose.js to .mp3 in a real browser: node bake.mjs [name ...]
 // Needs ffmpeg and Playwright (set PLAYWRIGHT to its index.mjs if it is not installed beside this).
+// "after" is written 90 seconds long and played with one verse (48.7 to 63.7) left out: the game's endings are timed to the 75 that remain.
 // A looping piece gets half a second of its end in front and half a second of its start behind, so that
 // the game can loop from .5 to .5 + length and never touch the silence an mp3 adds.
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { execFileSync } from 'child_process';
@@ -11,6 +12,6 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['wait', 'f
     for (let i = 0; i < n + 2 * half; i++) { const k = (i - half + n) % n; o[i * 2] = L[k] * 32767; o[i * 2 + 1] = R[k] * 32767; }
     const u = new Uint8Array(o.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { rate: b.sampleRate, secs: n / b.sampleRate, data: btoa(s) };
   }, name);
-  const raw = path.join(os.tmpdir(), `${name}.raw`); fs.writeFileSync(raw, Buffer.from(data, 'base64')); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', rate, '-ac', 2, '-i', raw, '-c:a', 'libmp3lame', '-b:a', '112k', path.join(here, `${name}.mp3`)]); console.log(name, secs.toFixed(3) + 's');
+  const raw = path.join(os.tmpdir(), `${name}.raw`); fs.writeFileSync(raw, Buffer.from(data, 'base64')); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', rate, '-ac', 2, '-i', raw, ...(name === 'after' ? ['-filter_complex', '[0:a]atrim=0:48.70,asetpts=PTS-STARTPTS[a];[0:a]atrim=63.65,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=0.1:c1=tri:c2=tri'] : []), '-c:a', 'libmp3lame', '-b:a', '112k', path.join(here, `${name}.mp3`)]); console.log(name, secs.toFixed(3) + 's');
 }
 await br.close();
