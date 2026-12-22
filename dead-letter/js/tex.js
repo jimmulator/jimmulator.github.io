@@ -3,8 +3,8 @@
 // Alpha is a code, not opacity: 0 = hole, 128 = lit by the world, 255 = glows.
 import { clamp, lerp, rng, TAU } from './math.js';
 export const S = 64;
-const hex = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-const mix = (a, b, t) => { t = clamp(t, 0, 1); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
+export const hex = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+export const mix = (a, b, t) => { t = clamp(t, 0, 1); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
 // Tileable value noise; px,py = cells across the tile.
 function noiser(seed) {
   const R = rng(seed), P = Array.from({ length: 4096 }, R);
@@ -12,12 +12,12 @@ function noiser(seed) {
   return (x, y, w, h = w, o = 3) => { let s = 0, a = .55, t = 0; for (let k = 0; k < o; k++) { s += a * n(x / S * w, y / S * h, w, h); t += a; a *= .55; w *= 2; h *= 2; } return s / t; };
 }
 const defs = {}, order = [], marks = {}; export const TEX = {};
-const def = (name, fn, mark) => { if (name in TEX) throw Error('two textures called ' + name); TEX[name] = order.length; order.push(name); defs[name] = fn; if (mark) marks[name] = mark; };
-const ramp = (cols, t) => { const c = cols.map(hex); if (c.length < 2) return c[0]; t = clamp(t, 0, .9999) * (c.length - 1); const i = Math.floor(t); return mix(c[i], c[i + 1], t - i); };
-const HOLE = [0, 0, 0, 0], glow = c => [...(typeof c === 'string' ? hex(c) : c), 255];
-const R2 = (x, y, a, b) => Math.hypot(x - a, y - b);
-const cloth = (n, x, y, r) => .5 + (n(x, y, 6) - .5) * .5 + ((x + y) & 1 ? .07 : -.07) + (r() - .5) * .16;
-const dim = (c, k) => c.map(v => v * k);
+export const def = (name, fn, mark) => { if (name in TEX) throw Error('two textures called ' + name); TEX[name] = order.length; order.push(name); defs[name] = fn; if (mark) marks[name] = mark; };
+export const ramp = (cols, t) => { const c = cols.map(hex); if (c.length < 2) return c[0]; t = clamp(t, 0, .9999) * (c.length - 1); const i = Math.floor(t); return mix(c[i], c[i + 1], t - i); };
+export const HOLE = [0, 0, 0, 0], glow = c => [...(typeof c === 'string' ? hex(c) : c), 255];
+export const R2 = (x, y, a, b) => Math.hypot(x - a, y - b);
+export const cloth = (n, x, y, r) => .5 + (n(x, y, 6) - .5) * .5 + ((x + y) & 1 ? .07 : -.07) + (r() - .5) * .16;
+export const dim = (c, k) => c.map(v => v * k);
 
 def('plain', () => [128, 128, 128]);
 
@@ -141,7 +141,7 @@ export const textW = (s, sc = 1) => String(s).length * 6 * sc - sc;
 // Fill the holes with the colour of whatever is beside them, so filtering never drags in black.
 function bleed(img) { for (let pass = 0; pass < 6; pass++) { const src = img.slice(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4; if (src[i + 3] || src[i] + src[i + 1] + src[i + 2]) continue; let n = 0, c = [0, 0, 0]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (((y + b) & 63) * S + ((x + a) & 63)) * 4; if (src[q + 3] || src[q] + src[q + 1] + src[q + 2]) { n++; for (let k = 0; k < 3; k++) c[k] += src[q + k]; } } if (n) for (let k = 0; k < 3; k++) img[i + k] = Math.max(1, c[k] / n); } } }
 function soften(img, crisp) { const src = img.slice(), a = crisp ? .06 : .13, m = 1 - 4 * a; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const at = (u, v) => (((y + v) & 63) * S + ((x + u) & 63)) * 4, i = at(0, 0); const c = [0, 1, 2].map(k => src[i + k] * m + a * (src[at(1, 0) + k] + src[at(-1, 0) + k] + src[at(0, 1) + k] + src[at(0, -1) + k])), l = c[0] * .3 + c[1] * .59 + c[2] * .11; for (let k = 0; k < 3; k++) img[i + k] = clamp(l + (c[k] - l) * 1.22, 0, 255); } }
-const CRISP = /^(f_|mat|quarter|mail|lid|eye|step)/;
+const CRISP = /^(f_|mat|quarter|mail|lid|eye|step|n\d|sf_|cf_|mf_|df_|card|loftface)/;
 export function paintAll() {
   const out = new Uint8Array(S * S * 4 * order.length);
   order.forEach((name, k) => {

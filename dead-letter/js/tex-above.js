@@ -1,0 +1,45 @@
+// The surfaces of world two, "Nobody Can Sleep". None of them appear in any other world.
+import { def, ramp, hex, R2, HOLE, dim, mix } from './tex.js';
+import { clamp, lerp, TAU } from './math.js';
+const glow = c => [...hex(c), 255];
+
+// --- meadows and clouds ---------------------------------------------------------------
+const meadow = (name, c, bloom) => def(name, (x, y, n, r) => { for (const [a, b] of [[12, 14], [44, 30], [24, 50]]) { const d = R2(x, y, a, b), k = Math.atan2(y - b, x - a); if (d < 1.8) return hex('ffd850'); if (d < 4.6 + Math.cos(k * 5) * 1.1) return hex(bloom); } return ramp(c, n(x, y, 5) * .7 + n(x, y, 16, 16, 1) * .22 + r() * .08); });
+meadow('grass1', ['58b078', '7cd08c', 'b4eca0'], 'fff8f0'); meadow('grass2', ['68b86c', '98d87c', 'd0f090'], 'ffc0dc'); meadow('grass3', ['48a088', '70c8a4', 'a8e8c0'], 'e0d0ff');
+def('turf', (x, y, n, r) => { const e = 20 + 9 * Math.sin(x / 64 * TAU * 4) + 5 * Math.sin(x / 64 * TAU * 7 + 1); return y < e ? ramp(['a0e890', '60b878', '3c9070'], y / e + r() * .1) : ramp(['a090d8', 'd8c4f0', 'fff0f4'], clamp((y - e) / 30, 0, 1) * .8 + n(x, y, 5) * .3); });
+def('fluff', (x, y, n) => ramp(['a8a0e4', 'd4c4f4', 'f8e4f4', 'fffcf4'], clamp(.12 + n(x, y, 4) * .95, 0, 1)));
+def('puffcard', (x, y, n) => { let k = -1; for (const [a, b, q] of [[20, 38, 15], [43, 40, 16], [32, 27, 16], [10, 47, 9], [55, 48, 8]]) { const d = R2(x, y, a, b) + (n(x, y, 7) - .5) * 4; if (d < q) k = Math.max(k, 1 - d / q * .5 - (y - b) / q * .4 - (x - a) / q * .12); } return k < 0 ? HOLE : ramp(['b8a8e8', 'e4d0f4', 'fff4f4', 'fffff4'], k); });
+def('hedge', (x, y, n, r) => { const k = n(x, y, 9); return n(x + 9, y, 7, 7, 1) > .86 ? hex('ff98b8') : ramp(['2c7868', '48a878', '88d890'], k * 1.05 - .05 + r() * .06); });
+def('picket', (x, y, n, r) => ramp(['b8b0d0', 'e4dcec', 'fffcf8'], .45 + n(x, y, 3, 9) * .5 + r() * .06));
+def('b_lolly', (x, y, n) => { const u = x - 31.5; if (y > 38 && Math.abs(u) < 2.4) return ramp(['a87090', 'f0c8c8'], .5 - u / 5); const d = R2(x, y, 31.5, 21), a = Math.atan2(y - 21, u); return d < 20 ? ramp(((d / 20 * 3 + a / TAU + 9) % 1) < .5 ? ['e87898', 'ff98ac', 'ffd0cc'] : ['ffb8b8', 'ffe0d4', 'fff8ec'], .8 - (y - 6) / 44 + (n(x, y, 6) - .5) * .3) : HOLE; });
+def('b_clock', (x, y, n, r) => { const d = R2(x, y, 31.5, 19), a = Math.atan2(y - 19, x - 31.5); if (d < 3) return hex('b8a070'); if (d < 18 && (Math.abs(Math.sin(a * 8)) < .2 + d * .012 || (d > 14 && Math.abs(Math.sin(a * 8)) < .75))) return ramp(['d8d0f0', 'fffdf4'], d / 18); if (y > 22 && Math.abs(x - 31.5 - Math.sin(y * .07) * 2) < 1.5) return hex('70b880'); const w = Math.abs(x - 31.5) - (63 - y) * .5; return y > 46 && Math.abs(w) < 2.6 ? hex('58a878') : HOLE; });
+def('b_blue', (x, y, n) => { for (const [a, b] of [[18, 22], [32, 12], [46, 24]]) { const u = x - a, v = y - b; if (v > -7 && v < 8 && Math.abs(u) < 3 + (v + 7) * .42 - (v > 5 ? Math.abs(Math.sin(x * 1.1)) * 2 : 0)) return ramp(['4058c8', '7890f0', 'c0d0ff'], .8 - v / 18 - u / 20); if (y > b && Math.abs(x - lerp(a, 32, ((y - b) / (63 - b)) ** 2)) < 1.4) return hex('58a878'); } return HOLE; });
+def('capspot', (x, y, n, r) => { for (const [a, b, q] of [[12, 16, 6], [38, 10, 5], [50, 36, 7], [24, 42, 6]]) if (R2(x, y, a, b) < q) return glow('fff4c0'); return ramp(['8850b8', 'b078dc', 'dcb0f4'], n(x, y, 4) + r() * .08); });
+def('stalk', (x, y, n, r) => ramp(['c8b0d0', 'f0e0e8', 'fffaf0'], .3 + n(x, y, 3, 8) * .7 + r() * .05));
+
+// --- the flock ----------------------------------------------------------------------------
+def('wool', (x, y, n, r) => { const u = (x + ((y >> 4) & 1) * 8) % 16 - 7.5, v = y % 16 - 7.5, d = Math.hypot(u, v), a = Math.atan2(v, u); return ramp(['c0b0dc', 'ecdcec', 'fff8f0', 'fffff8'], .62 + .3 * Math.sin(d * 1.25 + a) * (d < 8 ? 1 : .3) + (n(x, y, 4) - .5) * .4); });
+def('hoof', (x, y, n, r) => ramp(['302848', '504470', '685c8c'], n(x, y, 4) + r() * .1));
+// Eyes that have been open for a very long time. `k`: 0 wide awake, 1 going, 2 gone.
+const eyes = (x, y, k, gap, cy, w, h) => { const u = Math.abs(x - 31.5) - gap, v = y - cy; if (k === 2) return Math.abs(v - 1 - (1 - (u / w) ** 2) * 3.4) < 1.5 && Math.abs(u) < w ? '1c1430' : null; const d = (u / w) ** 2 + (v / h) ** 2; if (d > 1) return k === 0 && d < 1.45 && v > 0 ? 'e08ca0' : null; if (k === 1 && v < 0) return v > -2 ? '1c1430' : 'lid'; const s = (x < 31.5 ? -1 : 1); return Math.hypot(u * s + 1.6 * s * s, v + h * .35) < w * .34 && v < 0 ? 'ffffff' : Math.hypot(u, v - h * .45) < w * .3 ? '5c4c90' : '181028'; };
+const facing = (pre, skin, o) => { for (const [k, q] of ['open', 'half', 'shut'].entries()) def(pre + q, (x, y, n, r) => { const e = eyes(x, y, k, o.gap, o.cy, o.w, o.h); if (e && e !== 'lid') return hex(e); const extra = o.more?.(x, y, k, n); if (extra) return extra; const c = ramp(skin, .35 + n(x, y, 4) * .5 + r() * .06 + (e ? -.3 : 0)); const b = Math.hypot((Math.abs(x - 31.5) - o.gap - 5) / 6, (y - o.cy - o.h - 5) / 4); const C = b < 1 ? mix(c, hex(o.blush), .6 * (1 - b * b)) : c; return o.bare && !e && b > .85 || Math.hypot(x - 31.5, y - 31.5) > (o.round || 99) ? [C[0], C[1], C[2], 0] : C; }); };
+facing('sf_', ['6c5c94', '8878b0', 'a898cc'], { gap: 13, cy: 27, w: 7, h: 9.5, blush: 'f088b0', more: (x, y) => { const u = Math.abs(x - 31.5); return Math.abs(y - 46 - u * .4) < 1.2 && u < 4 ? hex('2c2040') : Math.abs(u - 1.5) < 1.2 && y > 50 && y < 52 || (u < .9 && y > 47 && y < 51) ? hex('2c2040') : null; } });
+facing('cf_', ['d8c8f4', 'f4e4f8', 'fffaf8'], { bare: 1, gap: 15, cy: 26, w: 6, h: 8.5, blush: 'ff98b8', more: (x, y, k) => { const u = x - 31.5, d = Math.hypot(u, (y - 43) * 1.1); return k < 2 ? (d < 4.4 && d > 2.2 ? hex('705888') : null) : (Math.abs(y - 42 - (1 - (u / 7) ** 2) * 3) < 1.2 && Math.abs(u) < 7 ? hex('705888') : null); } });
+facing('mf_', ['e8d0b8', 'f8e8d0', 'fffaf0'], { round: 30, gap: 14, cy: 30, w: 8, h: 10.5, blush: 'f8a890', more: (x, y, k) => { const u = Math.abs(x - 31.5) - 14; return k < 2 && Math.abs(y - 13 + u * .42) < 1.6 && Math.abs(u) < 8 ? hex('8c5c58') : Math.abs(y - 53 - 1.8 * Math.sin(x * .8)) < 1.2 && Math.abs(x - 31.5) < 9 ? hex('8c5c58') : null; } });
+facing('df_', ['c8b8c8', 'ece0e4', 'fffaf4'], { gap: 14, cy: 25, w: 6.5, h: 8, blush: 'f8b0a8', more: (x, y, k, n) => { const u = x - 31.5; if (Math.hypot(u / 7.5, (y - 40) / 5) < 1) return hex(y < 38 && u < -1 && u > -5 ? 'a090b0' : '241c30'); if (Math.abs(y - 51 + Math.abs(Math.abs(u) - 5) * .5) < 1.2 && Math.abs(u) < 10) return hex('5c4858'); return x > 40 + 6 * n(x, y, 4) && y < 36 ? ramp(['806888', 'a88ca8'], n(x, y, 6)) : null; } });
+def('shag', (x, y, n, r) => { const k = n(x, y, 3, 3) > .56; return ramp(k ? ['685478', '907898', 'b8a0b8'] : ['c0b0c4', 'ece0e4', 'fffcf4'], .5 + .4 * Math.sin((y + n(x, y, 8) * 16) * .7) + r() * .1); });
+def('collar', x => hex(x % 16 < 3 ? 'ffe070' : 'e84870'));
+const F = ['3E5149453E', '00427F4000', '7249494946', '2141494D33', '1814127F10', '2745454539', '3C4A494931', '4121110907', '3649494936', '464949291E'];
+for (let d = 0; d < 10; d++) def('n' + d, (x, y) => { const c = Math.floor((x - 7) / 10), q = Math.floor((y - 4) / 8), b = c >= 0 && c < 5 ? parseInt(F[d].substr(c * 2, 2), 16) : 0; return q >= 0 && q < 7 && x >= 7 && b >> q & 1 ? hex('3c2458') : hex('ffe88c'); });
+
+// --- buildings and post --------------------------------------------------------------------------
+def('plaster', (x, y, n, r) => (y % 32 < 3 || Math.abs((x % 32) - (y % 32)) < 1.6 && (x >> 5) === (y >> 5)) ? ramp(['a06868', 'c48c7c'], r()) : ramp(['ecc8b8', 'fce4cc', 'fff4e0'], n(x, y, 5) * .9 + r() * .06));
+def('scallop', (x, y, n, r) => { const w = y >> 4, u = (x + (w & 1) * 8) % 16 - 7.5, v = y % 16, d = Math.hypot(u, v * .85); return d > 12.5 ? hex('984068') : ramp(['d85880', 'f880a0', 'ffb4bc'], 1 - d / 15 + r() * .1); });
+def('canvas', (x, y, n, r) => dim(hex((x >> 3) & 1 ? 'fff4dc' : '70c8d0'), .84 + n(x, y, 6) * .24));
+def('pine', (x, y, n, r) => ramp(['b07868', 'd8a084', 'f0c8a4'], n(x, y, 12, 2) * .9 + r() * .08));
+def('wicker', (x, y, n, r) => { const k = ((x >> 2) + (y >> 2)) & 1; return ramp(['b87850', 'e0a870', 'f8d09c'], .35 + k * .35 + (k ? (x % 4) : (y % 4)) * .08 + r() * .06); });
+def('loft', (x, y, n, r) => ramp(['48a8a8', '70d0c4', 'b0f0dc'], n(x, y, 2, 10) * .8 + r() * .1 + (x % 16 < 1 ? -.4 : 0)));
+def('loftface', (x, y, n, r) => { const d = R2(x, y, 31.5, 28); return d < 14 ? hex('20183c') : d < 17 ? hex('fff0c0') : y > 47 && y < 58 && x > 12 && x < 52 ? (y === 48 || y === 57 ? hex('e8a048') : hex('fff0c0')) : ramp(['48a8a8', '70d0c4', 'b0f0dc'], n(x, y, 2, 10) * .8 + r() * .1); });
+def('card', (x, y) => { if (x < 3 || x > 60 || y < 11 || y > 52) return HOLE; if (x < 6 || x > 57 || y < 14 || y > 49) return glow('fffaf0'); if (x > 44 && y < 27) return glow('ff88a8'); return y < 36 ? glow(R2(x, y, 26, 40) < 14 ? '78d890' : 'a0c8ff') : glow('78d890'); });
+def('board', (x, y, n, r) => ramp(['58408c', '7458ac', '9478c8'], n(x, y, 3, 9) + r() * .08));
+def('tin', (x, y, n) => ramp(['d89838', 'ffd868', 'fff8c0'], .3 + n(x, y, 3) * .8)); def('twine', (x, y, n, r) => ramp(['d0c0e0', 'fff8ff'], r()));

@@ -44,12 +44,13 @@ const s = this.shadow = new Part({ glow: .95 }); s.mul.set({ tex: 'halo' }); s.m
       for (const d of stage.drafts) if (d.k > 0 && Math.hypot(p[0] - d.x, p[2] - d.z) < d.r && p[1] > d.y0 - .3 && p[1] < d.y1) { lift = 1; v[1] = Math.min(8.5, v[1] + (GRAV + 40) * dt * d.k); this.cutoff = false; this.chuting = true; }
       if (this.chuting && !lift) v[1] = Math.max(v[1], -1.7); v[1] = Math.max(v[1], -17); if (this.chuting && !was) ev.open = 1;
       const y = p[1] + v[1] * dt; if (v[1] > 0) for (const s of S) if (!s.soft && Pim.over(s, p[0], p[2], R * .7)) { const b = s.y0 + s.o[1]; if (p[1] + TALL <= b + .05 && y + TALL > b) { v[1] = 0; } }
-      if (v[1] <= 0 && y <= g) { p[1] = g; ev.land = -v[1]; this.squash = clamp(-v[1] * .03, .06, .3); v[1] = 0; this.air = false; this.floor = on; this.chuting = false; } else p[1] += v[1] * dt;
-    } else { this.chuting = false; for (const d of stage.drafts) if (d.k > .3 && Math.hypot(p[0] - d.x, p[2] - d.z) < .75 && Math.abs(p[1] - d.y0 - .2) < .5) { this.air = true; this.floor = null; v[1] = 5; this.cutoff = false; } }
+      if (v[1] <= 0 && y <= g) { p[1] = g; ev.land = -v[1]; this.squash = clamp(-v[1] * .03, .06, .3); v[1] = 0; this.air = false; this.floor = on; this.chuting = false; if (on?.bounce) this.boing(on, ev); } else p[1] += v[1] * dt;
+    } else if (this.floor?.bounce) this.boing(this.floor, ev); else { this.chuting = false; for (const d of stage.drafts) if (d.k > .3 && Math.hypot(p[0] - d.x, p[2] - d.z) < .75 && Math.abs(p[1] - d.y0 - .2) < .5) { this.air = true; this.floor = null; v[1] = 5; this.cutoff = false; } }
     // Somewhere to come back to: solid, still, and well away from an edge.
-    if (!this.air && this.floor && !stage.ghosts.some(q => q.S === this.floor) && !stage.grabs.some(q => q.S === this.floor)) { const s = this.floor; if (p[0] > s.x0 + s.o[0] + .3 && p[0] < s.x1 + s.o[0] - .3 && p[2] > s.z0 + s.o[2] + .3 && p[2] < s.z1 + s.o[2] - .3) this.safe = [p[0], p[1], p[2]]; }
+    if (!this.air && this.floor && !this.floor.loose && !stage.ghosts.some(q => q.S === this.floor) && !stage.grabs.some(q => q.S === this.floor)) { const s = this.floor; if (p[0] > s.x0 + s.o[0] + .3 && p[0] < s.x1 + s.o[0] - .3 && p[2] > s.z0 + s.o[2] + .3 && p[2] < s.z1 + s.o[2] - .3) this.safe = [p[0], p[1], p[2]]; }
     const sp = Math.hypot(i.x, i.z); if (sp > .1) this.turn(Math.atan2(i.x, i.z), dt * 13); const gs = Math.hypot(v[0], v[2]); if (!this.air) { const w = this.walk; this.walk += gs * dt * 3.1; if (gs > 1 && Math.floor(w / Math.PI) !== Math.floor(this.walk / Math.PI)) ev.step = 1; } this.speed = gs; this.idle = sp > .1 || this.air ? 0 : (this.idle || 0) + dt; return ev;
   }
+  boing(s, ev) { this.v[1] = s.bounce; this.air = true; this.floor = null; this.coy = 0; this.buf = 0; this.cutoff = false; this.squash = -.3; ev.boing = s; ev.land = 0; }
   turn(to, k) { let d = to - this.a; d -= Math.round(d / TAU) * TAU; this.a += d * Math.min(1, k); }
 
   // Work out every joint. `eye` and `hand` are where to look, in the street's own space.

@@ -21,3 +21,19 @@ export function paintSky() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = x / W, v = y / H, a = (u - .415) / .038, b = (v - .5) / .27; if (Math.abs(a) > 1.5 || Math.abs(b) > 1.25) continue; const arch = b < -.4 ? Math.hypot(a, (b + .4) / .6) : Math.max(Math.abs(a), b), i = (y * W + x) * 3; if (arch < 1) { const bar = Math.abs(a) < .05 || Math.abs(b - .05) < .035; over(i, bar ? hex('58409c') : hex('a8e0f0').map((q, k) => lerp(q, [255, 240, 200][k], smooth(-.6, 1, b))), .82); } else if (arch < 1.13) over(i, hex('58409c'), .85); }
   const im = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { for (let k = 0; k < 3; k++) im[i * 4 + k] = clamp(o[i * 3 + k], 0, 255); im[i * 4 + 3] = 255; } return im;
 }
+
+// The sky over world two: evening that never quite gets on with being night, clouds like furniture under sheets,
+// and, very faint, the bars of something it is all inside.
+export function paintEvening() {
+  const W = SKY_W, H = SKY_H, R = rng(301), P = Array.from({ length: 4096 }, R), o = new Float32Array(W * H * 3);
+  const n = (x, y, w) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a, b) => P[((((a % w) + w) % w) * 57 + (b & 63) * 131) & 4095]; return lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); };
+  const f = (x, y, w, h, k = 3) => { let s = 0, a = .5, t = 0; for (let i = 0; i < k; i++) { s += a * n(x / W * w, y / H * h, w); t += a; a *= .5; w *= 2; h *= 2; } return s / t; };
+  const G = [[0, '2c5cb4'], [.3, '5c94dc'], [.52, '98b8f0'], [.7, 'd8b8f0'], [.84, 'ffc4d4'], [.94, 'ffe0b0'], [1, 'fff4c8']].map(([a, c]) => [a, hex(c)]), grad = v => { let i = 0; while (i < G.length - 2 && v > G[i + 1][0]) i++; const [a, c] = G[i], [b, d] = G[i + 1], t = clamp((v - a) / (b - a), 0, 1); return c.map((q, k) => lerp(q, d[k], t)); };
+  const over = (i, c, a) => { a = clamp(a, 0, 1); for (let k = 0; k < 3; k++) o[i + k] = lerp(o[i + k], c[k], a); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 3, c = grad(clamp(y / H + (f(x, y, 7, 14, 2) - .5) * .08, 0, 1)); o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; const u = (x / W * 26) % 1, bar = smooth(.09, .05, Math.abs(u - .5)); if (bar) over(i, hex('ffffff'), bar * .13 * smooth(.02, .3, y / H)); }
+  // Heaped clouds: round lumps stacked into towers, each lit from the upper left, nearer rows over farther ones.
+  for (const [row, N, base, tall, a, lo, mid, hi] of [[0, 15, .80, .30, .75, 'a8a0e0', 'd8c0f0', 'ffe0e4'], [1, 13, .92, .30, .9, '9c98dc', 'e4c4ec', 'fff0dc'], [2, 18, 1.0, .20, 1, 'b8a4e0', 'f8d0dc', 'fffae8']]) for (let c = 0; c < N; c++) {
+    const cx = (c + R() * .7) / N * W, h = tall * (.45 + R() * .6), A = hex(lo), B = hex(mid), C = hex(hi); for (let b = 0; b < 16; b++) { const t = b / 15, r = (1 - t * .62) * (9 + R() * 9) * (1 + row * .12), px = cx + (R() - .5) * 46 * (1 - t * .8), py = (base - h * t) * H; for (let y = Math.max(0, Math.floor(py - r)); y < Math.min(H, py + r); y++) for (let x = Math.floor(px - r); x < px + r; x++) { const u = (x - px) / r, v = (y - py) / r, d = u * u + v * v; if (d > 1) continue; const l = clamp(.55 - u * .3 - v * .55 + (f(((x % W) + W) % W, y, 20, 16, 2) - .5) * .5, 0, 1), i = (y * W + ((x % W) + W) % W) * 3; over(i, l < .5 ? A.map((q, k) => lerp(q, B[k], l * 2)) : B.map((q, k) => lerp(q, C[k], l * 2 - 1)), a * smooth(1, .72, d)); } }
+  }
+  const im = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { for (let k = 0; k < 3; k++) im[i * 4 + k] = clamp(o[i * 3 + k], 0, 255); im[i * 4 + 3] = 255; } return im;
+}
