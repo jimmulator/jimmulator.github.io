@@ -1,4 +1,4 @@
-// Every surface in Dead Letter is painted here at 64x64, softened and saturated the way a
+// Every surface in Goodnight, Pim is painted here at 64x64, softened and saturated the way a
 // cartridge texture was, and blurred again by the renderer's three-point filter.
 // Alpha is a code, not opacity: 0 = hole, 128 = lit by the world, 255 = glows.
 import { clamp, lerp, rng, TAU } from './math.js';

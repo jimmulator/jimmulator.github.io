@@ -1,4 +1,4 @@
-# Dead Letter
+# Goodnight, Pim
 
 A dreamlike platform game in the style of the late-1990s Nintendo 64, one of the Dead Air games. World one: Everyone Is Asleep. Live at https://jimmulator.github.io/dead-letter/, for the Quest Browser and ordinary screens. No build step and no libraries.
 
