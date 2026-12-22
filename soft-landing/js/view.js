@@ -2,6 +2,7 @@
 import { m4, quat, clamp, lerp, rng, TAU } from './math.js';
 import { Mesh } from './mesh.js';
 import './tex-mizzle.js';
+import './tex-teeter.js';
 import { LIGHT, BAY } from './city.js';
 import { CITY, CITIES, PAD, TYPES, COLOURS, MARKS } from './cities.js';
 import { axes } from './ship.js';
@@ -22,7 +23,7 @@ function car(m, a, type, col, mark, far) {
 }
 export class View {
   constructor(R) {
-    this.R = R; const up = m => R.upload(m), one = f => { const op = new Mesh(), cut = new Mesh(), ad = new Mesh(); f(op, cut, ad); return { op: up(op), cut: up(cut), add: up(ad) }; }; this.one = one; this.cars = new Map(); this.maps = {}; for (const c of CITIES) this.maps[c.id] = c.map.build(up);
+    this.R = R; const up = m => R.upload(m), one = f => { const op = new Mesh(), cut = new Mesh(), ad = new Mesh(); f(op, cut, ad); return { op: up(op), cut: up(cut), add: up(ad) }; }; this.one = one; this.cars = new Map(); this.maps = {}; this.map = () => this.maps[CITY.id] ||= CITY.map.build(up); this.map();
     this.trim = n => { this.paint = n; const col = PAINTS[n][1], orange = m => m.set(col ? { tex: 'body', col: col.map(v => v * 1.1) } : { tex: 'orange', col: [1, 1, 1] }); const ship = (m, a) => { m.reset(); m.set({ tex: 'hull' }); m.tube([[0, 0, -5, .2], [0, -.05, -3.8, .8], [0, 0, -1, 1.35], [0, .1, 2.4, 1.2], [0, .3, 4.6, .5]], 9, { rep: 5, flat: .8 }); m.set({ tex: 'glass', col: [1, 1, 1] }); m.tube([[0, .7, -2.9, .1], [0, .85, -1.8, .8], [0, .95, -.2, .8], [0, .8, 1.2, .1]], 7); orange(m); for (const s of [-1, 1]) { m.quad([s * .9, 0, -.6], [s * 4.3, .3, .5], [s * 4.3, .3, 1.8], [s * .9, 0, 2], { two: true }); m.quad([s * .4, .5, 3], [s * 1.6, 2.1, 4.8], [s * 1.6, 2.1, 5.6], [s * .4, .4, 4.6], { two: true }); } };
     return { ship: one(ship), pod: one((m, c, a) => { m.set({ tex: 'hull' }); m.tube([[0, 0, -1.5, .45], [0, 0, -1.1, .72], [0, 0, .6, .7], [0, 0, 1.4, .42]], 8, { rep: 3 }); orange(m); m.tube([[0, 0, -.5, .75], [0, 0, -.1, .75]], 8); m.set({ tex: 'glow', col: [.4, .9, .9] }); m.tube([[0, 0, 1.38, .38], [0, 0, 1.44, .01]], 8); a.set({ tex: 'soft', fog: 0, col: [.25, .7, .75] }); for (const r of [0, 1]) a.quad(...[[-.6, 1.3], [.6, 1.3], [.5, 4], [-.5, 4]].map(([x, z]) => r ? [x, 0, z] : [0, x, z]), { two: true, uv: [0, 0, 1, .5] }); }) }; };
     this.g = { ...this.trim(0),
@@ -64,8 +65,8 @@ export class View {
     const sunny = G.sunny || 0, home = CITY.id === 'halcyon', far = (g, d, k, o) => { const p = add(eye, d, 4600); put(g, M(face(p), p, k), { snap: 0, affine: 0, ...o }); }; if (!home) CITY.map.live({ G, put, M, far, eye, t, ID }); if (home) { far('sun', LIGHT.sun, 900); far('moon', [.55, .5, -.67], 420); put('stars', M(ID, eye), { snap: 0 }); }
     if (home) { const a = t * .035, r = 560, p = [Math.cos(a) * r, 520 + Math.sin(t * .11) * 24, Math.sin(a) * r], q = quat.look([-Math.sin(a), Math.cos(t * .11) * .12, Math.cos(a)], [0, 1, 0]); put('whale', M(q, p), { snap: .3 }); put('fluke', M(quat.mul(q, quat.axis(1, 0, 0, Math.sin(t * .9) * .35)), add(p, quat.rot(q, [0, 5, 44]))), { snap: .3 }); }
     if (home) { const L = G.launch, up = L == null || L < 0 ? 0 : L * L * 3.2, gone = G.gone, sh = L != null && L > -4 && L < 2 ? Math.sin(t * 50) * .4 : 0; if (!gone) { put('liner', M(quat.axis(0, 1, 0, up * .0006), [BAY[0] + sh, 10 + up, BAY[2]])); if (L != null && L > -4) { put('flame', M(ID, [BAY[0], 26 + up, BAY[2]], clamp((L + 4) / 4, 0, 1)), { tint: Array(3).fill(.85 + .15 * Math.sin(t * 40)) }); const p = [BAY[0], 20 + up, BAY[2]]; put('bloom', M(face(p), p, 260 * clamp((L + 4) / 5, 0, 1)), { snap: 0 }); } } }
-    if (home || eye[1] > 520) for (let i = 0; i < 8; i++) put('motes', M(ID, eye.map((v, k) => (Math.floor(v / 60 - .5) + (i >> k & 1)) * 60)), { tint: Array(3).fill(clamp(s.speed / 45, .15, 1.2)) });
-    const map = this.maps[CITY.id]; return { dyn, chunks: sunny > .3 ? map.filter(c => !c.cut?.cloud) : map, time: t, head: { p: [0, 0, 0], d: [0, 0, -1], c: [0, 0, 0] }, env: CITY.map.light ? CITY.map.light(eye, sunny) : LIGHT };
+    if (home || (CITY.wet && eye[1] > 520)) for (let i = 0; i < 8; i++) put('motes', M(ID, eye.map((v, k) => (Math.floor(v / 60 - .5) + (i >> k & 1)) * 60)), { tint: Array(3).fill(clamp(s.speed / 45, .15, 1.2)) });
+    const map = this.map(); return { dyn, chunks: sunny > .3 ? map.filter(c => !c.cut?.cloud) : map, time: t, head: { p: [0, 0, 0], d: [0, 0, -1], c: [0, 0, 0] }, env: CITY.map.light ? CITY.map.light(eye, sunny) : LIGHT };
   }
 }
 const unitTo = (a, b) => { const d = sub(b, a), l = len(d) || 1; return d.map(v => v / l); };
