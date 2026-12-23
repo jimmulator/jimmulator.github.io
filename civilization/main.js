@@ -14,6 +14,7 @@ const ua = navigator.userAgent;
 const CLIP = /NeedleAppClip\/|NeedleGo\//i.test(ua);
 const IOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 
+const SCREEN_ONLY = 'screenOnly' in document.documentElement.dataset;       // a private copy, which the clip could not open
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
 renderer.setClearColor(0, 0); renderer.xr.enabled = true;
@@ -58,7 +59,7 @@ const state = window.civ = { mode: 'page', placed: true, fps: 0, space: '-', hit
 let canAR = false, triedClip = false;
 function buttons() {
   const { mode, placed } = state, page = mode === 'page', ar = mode === 'ar', play = mode === 'flat' || ar && placed;
-  show('title', page); show('open', page && !canAR && IOS && !CLIP); show('enter', page && canAR); show('look', page);
+  show('title', page); show('open', page && !canAR && IOS && !CLIP && !SCREEN_ONLY); show('enter', page && canAR); show('look', page);
   show('other', page && triedClip && !canAR); show('place', ar && !placed && aimed); show('move', ar && placed); show('fast', play); show('count', play);
   $('fast').textContent = town.speed > 1 ? 'Normal speed' : 'Speed up time';
 }
