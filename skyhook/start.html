@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Ironfall</title>
+<link rel="manifest" href="app/app.webmanifest"><link rel="apple-touch-icon" href="app/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ironfall">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a0d11">
+<style>
+@font-face{font-family:Chakra;font-weight:400;src:url(app/400.woff2)}@font-face{font-family:Chakra;font-weight:600;src:url(app/600.woff2)}
+html{height:100%;background:#0a0d11;color:#e9eef2;font:400 18px/1.4 Chakra,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100%;margin:0;box-sizing:border-box;display:grid;align-items:center;justify-items:center;
+  padding:calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px)}
+main{width:min(100%,560px)}
+.name{margin:0 0 28px;font-size:clamp(44px,13vmin,72px);line-height:1}.name b{font-weight:400;color:#ffd23f}
+h1{font-size:24px;line-height:1.2;font-weight:600;margin:0 0 8px;text-wrap:balance}p{margin:0;color:#b8c4ce}
+#bar{height:8px;margin:0 0 16px;background:#27313b}#bar i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#ffd23f}
+ol{list-style:none;margin:20px 0 28px;padding:0;display:grid;gap:14px}li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center}
+li svg{width:44px;height:44px;box-sizing:border-box;padding:10px;background:#1a222a;fill:none;stroke:#ffd23f;stroke-width:2}
+button{font:600 18px Chakra,system-ui,sans-serif;min-height:48px;margin-top:20px;padding:0 24px;border:0;background:#ffd23f;color:#14110a}
+button.quiet{margin-top:0;padding:0;background:none;color:#b8c4ce;text-decoration:underline;text-underline-offset:4px}
+#get{margin-right:16px}
+[hidden]{display:none!important}
+@media (max-height:480px){.name{font-size:34px;margin-bottom:14px}ol{margin:14px 0 16px;gap:8px}li svg{width:36px;height:36px;padding:7px}li{grid-template-columns:36px 1fr}}
+</style>
+</head>
+<body>
+<main>
+<p class="name">IRON<b>FALL</b></p>
+<section id="add" hidden>
+  <h1>Put it on your Home Screen</h1><p>It then opens full screen, like any other game.</p>
+  <ol>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Tap Share. In newer versions of Safari it is behind the three dots.</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8m-4-4h8"/></svg><span>Scroll down to "Add to Home Screen", leave "Open as Web App" on, and tap Add.</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM11 18h2"/></svg><span>Open Ironfall from there and tap Download. It is needed once, about <b id="much">100</b> MB.</span></li>
+  </ol>
+  <button class="quiet" id="here">Play in the browser instead</button>
+</section>
+<section id="work"><div id="bar"><i></i></div><h1 id="head">Getting ready</h1><p id="say" role="status"></p><button id="get" hidden>Download</button> <button id="again" hidden>Try again</button> <button id="keep" class="quiet" hidden>Play the version I have</button></section>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id), STORE = 'demo-files', HOME = new URL('./', location.href).href, SELF = HOME + '__state', PART = HOME + '__part/', HALF = HOME + '__half/'
+const stop = (head, say, again) => { $('head').textContent = head; $('say').textContent = say; $('bar').hidden = true; $('again').hidden = !again }
+const later = b => { try { if (b) sessionStorage.setItem('demo.later', b); return sessionStorage.getItem('demo.later') } catch {} }
+const mb = n => Math.ceil(n / 1e6)
+$('again').onclick = () => location.reload()
+$('keep').onclick = () => location.replace('start.html?keep=1')
+const TYPES = {js: 'text/javascript', html: 'text/html; charset=utf-8', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', glb: 'model/gltf-binary', txt: 'text/plain'}
+// An iPhone keeps the files of Safari and those of an app on the Home Screen apart, so what Safari fetches is no use to the app.
+const iPhone = 'standalone' in navigator, app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+async function run() {
+  if (!('serviceWorker' in navigator) || !globalThis.caches || !globalThis.DecompressionStream) return stop('Open this in Safari or Chrome', 'The game needs a normal browser tab. Copy the link, or choose "Open in browser" here. A private tab does not work either.')
+  const got = await fetch('build.json', {cache: 'no-store'}); if (got.status === 404) return stop('The demo has ended', 'It is no longer online. Thank you for playing.')
+  if (!got.ok) throw Error('build')
+  const {build, list, key: given} = await got.json()
+  const store = await caches.open(STORE), old = await store.match(SELF).then(r => r?.json()), text = given || location.hash.slice(1) || old?.link || ''
+  if (!/^[\w-]{22}$/.test(text)) return stop('This link is not complete', 'Ask for the whole link and open it again. It ends with a long row of letters after a #.')
+  const raw = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/') + '=='), c => c.charCodeAt(0)), key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+  const unlock = async b => crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, key, b.slice(12))
+  let plan
+  const locked = await fetch(`d/${list}.bin`); if (!locked.ok) throw Error('list')
+  try { plan = JSON.parse(new TextDecoder().decode(await unlock(await locked.arrayBuffer()))) } catch { return stop('This link no longer works', 'Ask for a new one.') }
+  const need = []; for (const p of plan.parcels) if (!await store.match(PART + p[0])) need.push(p)
+  const all = need.reduce((s, p) => s + p[1], 0)
+  if (iPhone && !app && !old) { $('much').textContent = mb(all); $('work').hidden = true; $('add').hidden = false; await new Promise(go => $('here').onclick = go); $('add').hidden = true; $('work').hidden = false }
+  // Nothing large comes without a tap: it may be mobile data. Who would rather play is not asked again until the app is opened anew.
+  const half = (await Promise.all(need.map(async p => await store.match(HALF + p[0]) ? p[1] : 0))).reduce((s, n) => s + n, 0), rest = all - half
+  if (rest) {
+    if (old && later() === build) return location.replace('start.html?keep=1')
+    $('head').textContent = old ? 'An update is ready' : half ? 'Your download is not finished' : 'Ready to download'
+    $('say').textContent = old ? `It is ${mb(rest)} MB. You can also play now and get it another time.` : `${half ? 'Still' : 'It is'} ${mb(rest)} MB, once. After that it plays without a connection. Best on Wi-Fi.`
+    $('get').textContent = old ? 'Get the update' : half ? 'Carry on' : 'Download'
+    $('bar').hidden = true; $('get').hidden = false; $('keep').hidden = !old; $('keep').onclick = () => { later(build); location.replace('start.html?keep=1') }
+    await new Promise(go => $('get').onclick = go); $('get').hidden = true; $('bar').hidden = false
+  }
+  $('head').textContent = old ? 'Getting the update' : 'Downloading the game'; $('keep').hidden = !old
+  let done = 0; const show = () => { $('bar').firstChild.style.transform = `scaleX(${all ? done / all : 1})`; $('say').textContent = `${Math.floor(done / 1e6)} of ${mb(all)} MB. Keep this open. If it stops, open it again and it carries on.` }
+  show()
+  // Everything new first waits beside the old files, so a broken download never harms a version that plays.
+  for (const [name, size] of need) {
+    if (await store.match(HALF + name)) { done += size; show(); continue }
+    const from = done, bytes = await again(async () => {
+      done = from
+      const r = await fetch(`d/${name}.bin`); if (!r.ok) throw Error('parcel')
+      const parts = []; for (const rd = r.body.getReader(); ;) { const {value, done: end} = await rd.read(); if (end) break; parts.push(value); done += value.length; show() }
+      return unlock(await new Blob(parts).arrayBuffer())
+    })
+    await store.put(HALF + name, new Response(bytes))
+  }
+  $('keep').hidden = true; $('head').textContent = 'Almost ready'; $('say').textContent = ''
+  await store.delete(SELF)
+  for (const [name] of need) {
+    const plain = await new Response((await store.match(HALF + name)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    const n = new DataView(plain).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(plain, 4, n))); let at = 4 + n
+    await Promise.all(head.map(([f, size]) => { const b = plain.slice(at, at += size); return store.put(HOME + f, new Response(b, {headers: {'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream'}})) }))
+    await store.put(PART + name, new Response('')); await store.delete(HALF + name)
+  }
+  // A parcel that is no longer in the plan must be fetched again should it ever come back: its files may have been replaced since.
+  const now = new Set(plan.parcels.map(p => p[0])); for (const r of await store.keys()) for (const at of [PART, HALF]) if (r.url.startsWith(at) && !now.has(r.url.slice(at.length))) await store.delete(r)
+  await store.put(SELF, new Response(JSON.stringify({build, link: text})))
+  navigator.storage?.persist?.().catch(() => {})
+  await navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}); const {active} = await navigator.serviceWorker.ready
+  if (!navigator.serviceWorker.controller) await Promise.race([new Promise(go => navigator.serviceWorker.addEventListener('controllerchange', go, {once: true})), new Promise(go => setTimeout(go, 3000))])
+  await new Promise(go => { const c = new MessageChannel(); c.port1.onmessage = go; active.postMessage('fresh', [c.port2]); setTimeout(go, 2000) })
+  if (!navigator.serviceWorker.controller) return stop('This browser cannot open it', 'Please try the link in Safari or Chrome, in a normal tab.', true)
+  location.replace('start.html?keep=1')
+}
+async function again(f) { for (let n = 0; ; n++) try { return await f() } catch (e) { if (n > 2) throw e; await new Promise(go => setTimeout(go, 1500 * (n + 1))) } }
+run().catch(e => { console.warn(e); stop('That did not finish', 'The connection was probably interrupted. What has arrived is kept.', true); caches.open(STORE).then(c => c.match(SELF)).then(r => { $('keep').hidden = !r }) })
+</script>
+</body>
+</html>
