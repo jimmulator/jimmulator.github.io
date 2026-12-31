@@ -20,9 +20,9 @@ h1{font-size:24px;line-height:1.2;font-weight:600;margin:0 0 8px;text-wrap:balan
 #bar{height:8px;margin:0 0 16px;background:#27313b}#bar i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:#ffd23f}
 ol{list-style:none;margin:20px 0 28px;padding:0;display:grid;gap:14px}li{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center}
 li svg{width:44px;height:44px;box-sizing:border-box;padding:10px;background:#1a222a;fill:none;stroke:#ffd23f;stroke-width:2}
-button{font:600 18px Chakra,system-ui,sans-serif;min-height:48px;margin-top:20px;padding:0 24px;border:0;background:#ffd23f;color:#14110a}
+button,.button{display:inline-block;box-sizing:border-box;line-height:48px;text-decoration:none;font:600 18px/48px Chakra,system-ui,sans-serif;min-height:48px;margin-top:20px;padding:0 24px;border:0;cursor:pointer;background:#ffd23f;color:#14110a}
 button.quiet{margin-top:0;padding:0;background:none;color:#b8c4ce;text-decoration:underline;text-underline-offset:4px}
-#get{margin-right:16px}
+#get,#outgo{margin-right:16px}
 [hidden]{display:none!important}
 @media (max-height:480px){.name{font-size:34px;margin-bottom:14px}ol{margin:14px 0 16px;gap:8px}li svg{width:36px;height:36px;padding:7px}li{grid-template-columns:36px 1fr}}
 </style>
@@ -33,13 +33,14 @@ button.quiet{margin-top:0;padding:0;background:none;color:#b8c4ce;text-decoratio
 <section id="add" hidden>
   <h1>Put it on your Home Screen</h1><p>It then opens full screen, like any other game.</p>
   <ol>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg><span>Tap Share. In newer versions of Safari it is behind the three dots.</span></li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg><span id="share">Tap Share. In newer versions of Safari it is behind the three dots.</span></li>
     <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 8v8m-4-4h8"/></svg><span>Scroll down to "Add to Home Screen", leave "Open as Web App" on, and tap Add.</span></li>
     <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM11 18h2"/></svg><span>Open Ironfall from there and tap Download. It is needed once, about <b id="much">100</b> MB.</span></li>
   </ol>
   <button class="quiet" id="here">Play in the browser instead</button>
 </section>
-<section id="work"><div id="bar"><i></i></div><h1 id="head">Getting ready</h1><p id="say" role="status"></p><button id="get" hidden>Download</button> <button id="again" hidden>Try again</button> <button id="keep" class="quiet" hidden>Play the version I have</button></section>
+<section id="out" hidden><h1 id="outhead"></h1><p id="outsay"></p><a id="outgo" class="button"></a> <button class="quiet" id="stay" hidden>Play here instead</button></section>
+<section id="work"><div id="bar"><i></i></div><h1 id="head">Getting ready</h1><p id="say" role="status"></p><button id="get" hidden>Download</button> <button id="again" hidden>Try again</button> <button id="keep" class="quiet" hidden>Play the version I have</button> <button id="icon" class="quiet" hidden>Add it to my Home Screen</button></section>
 </main>
 <script type="module">
 const $ = id => document.getElementById(id), STORE = 'demo-files', HOME = new URL('./', location.href).href, SELF = HOME + '__state', PART = HOME + '__part/', HALF = HOME + '__half/'
@@ -50,9 +51,27 @@ $('again').onclick = () => location.reload()
 $('keep').onclick = () => location.replace('start.html?keep=1')
 const TYPES = {js: 'text/javascript', html: 'text/html; charset=utf-8', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', glb: 'model/gltf-binary', txt: 'text/plain'}
 // An iPhone keeps the files of Safari and those of an app on the Home Screen apart, so what Safari fetches is no use to the app.
-const iPhone = 'standalone' in navigator, app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+// A Mac's Safari may know the word too, but has no touch screen.
+const UA = navigator.userAgent, iPhone = 'standalone' in navigator && (/iPhone|iPad/.test(UA) || navigator.maxTouchPoints > 1), android = /Android/.test(UA), app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+// Links in messages often open in a small browser inside the app. There the game can't be kept (iPhone) or is lost with the app's own files (Android).
+const inside = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly|BytedanceWebview|LinkedInApp|Pinterest|Twitter|WhatsApp/i.test(UA) || android && /; wv\)/.test(UA) || iPhone && !app && (!/Safari\//.test(UA) || !('serviceWorker' in navigator) && !/Version\//.test(UA))
+const LINK = location.origin + location.pathname.replace(/start\.html$/, '') + location.hash
+function leave(head, say, label, href) { $('outhead').textContent = head; $('outsay').textContent = say; $('outgo').textContent = label; $('outgo').href = href; $('work').hidden = true; $('out').hidden = false }
+// Chrome and its relatives on Android offer the icon themselves; the game's files are the same with and without it.
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!android) return; $('icon').hidden = false; $('icon').onclick = () => { $('icon').hidden = true; e.prompt() } })
 async function run() {
-  if (!('serviceWorker' in navigator) || !globalThis.caches || !globalThis.DecompressionStream) return stop('Open this in Safari or Chrome', 'The game needs a normal browser tab. Copy the link, or choose "Open in browser" here. A private tab does not work either.')
+  if (inside && iPhone) {
+    leave('Open it in Safari', 'This app\'s own browser can\'t keep the game.', 'Open in Safari', LINK.replace(/^http/, 'x-safari-http'))
+    // Some apps don't let go. So the same tap also copies the link.
+    return void ($('outgo').onclick = () => { navigator.clipboard?.writeText(LINK).then(() => true, () => false).then(ok => setTimeout(() => { $('outhead').textContent = 'Still here?'; $('outsay').textContent = ok ? 'The link is copied. Open Safari and paste it at the top.' : 'Tap the three dots and choose to open the page in your browser.' }, 1200)) })
+  }
+  if (inside && android) {
+    leave('Open it in your browser', 'There the game stays on your phone after the download.', 'Open my browser', 'intent://' + LINK.replace(/^https?:\/\//, '').replace(/#.*/, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end')
+    if ('serviceWorker' in navigator && globalThis.caches) { $('stay').hidden = false; await new Promise(go => $('stay').onclick = go); $('out').hidden = true; $('work').hidden = false } else return
+  }
+  if (!('serviceWorker' in navigator) || !globalThis.caches || !await caches.open(STORE).then(() => true, () => false)) return stop('Open this in a normal tab', 'The game can\'t be kept in a private tab. Open the same link in a normal one.')
+  if (!globalThis.DecompressionStream || !globalThis.structuredClone) return stop('Your browser is too old', 'Update it, or open the link in a newer one, such as Chrome.')
+  if (!document.createElement('canvas').getContext('webgl2')) return stop('This device can\'t show the game', 'Its 3D graphics are missing or switched off. Try the link on another phone or computer.')
   const got = await fetch('build.json', {cache: 'no-store'}); if (got.status === 404) return stop('The demo has ended', 'It is no longer online. Thank you for playing.')
   if (!got.ok) throw Error('build')
   const {build, list, key: given} = await got.json()
@@ -65,7 +84,7 @@ async function run() {
   try { plan = JSON.parse(new TextDecoder().decode(await unlock(await locked.arrayBuffer()))) } catch { return stop('This link no longer works', 'Ask for a new one.') }
   const need = []; for (const p of plan.parcels) if (!await store.match(PART + p[0])) need.push(p)
   const all = need.reduce((s, p) => s + p[1], 0)
-  if (iPhone && !app && !old) { $('much').textContent = mb(all); $('work').hidden = true; $('add').hidden = false; await new Promise(go => $('here').onclick = go); $('add').hidden = true; $('work').hidden = false }
+  if (iPhone && !app && !old) { if (/CriOS|EdgiOS|FxiOS|OPiOS|OPT\/|Brave|DuckDuckGo/.test(UA)) $('share').textContent = 'Tap Share. It is beside the address or in the menu.'; $('much').textContent = mb(all); $('work').hidden = true; $('add').hidden = false; await new Promise(go => $('here').onclick = go); $('add').hidden = true; $('work').hidden = false }
   // Nothing large comes without a tap: it may be mobile data. Who would rather play is not asked again until the app is opened anew.
   const half = (await Promise.all(need.map(async p => await store.match(HALF + p[0]) ? p[1] : 0))).reduce((s, n) => s + n, 0), rest = all - half
   if (rest) {
@@ -109,7 +128,7 @@ async function run() {
   location.replace('start.html?keep=1')
 }
 async function again(f) { for (let n = 0; ; n++) try { return await f() } catch (e) { if (n > 2) throw e; await new Promise(go => setTimeout(go, 1500 * (n + 1))) } }
-run().catch(e => { console.warn(e); stop('That did not finish', 'The connection was probably interrupted. What has arrived is kept.', true); caches.open(STORE).then(c => c.match(SELF)).then(r => { $('keep').hidden = !r }) })
+run().catch(e => { console.warn(e); if (e.name === 'QuotaExceededError') stop('Not enough room', 'The game needs about 400 MB free on this device. Make some room and try again. What has arrived is kept.', true); else stop('That did not finish', 'The connection was probably interrupted. What has arrived is kept.', true); caches.open(STORE).then(c => c.match(SELF)).then(r => { $('keep').hidden = !r }) })
 </script>
 </body>
 </html>
